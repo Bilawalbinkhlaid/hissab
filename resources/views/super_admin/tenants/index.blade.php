@@ -1,0 +1,97 @@
+@extends('layouts.super_admin')
+
+@section('title', 'Tenants Directory — Super Admin')
+
+@section('content')
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="fw-bold m-0">Registered Organizations / Tenants</h3>
+        <p class="text-muted m-0">Manage multi-tenant client accounts, active branches, and access status</p>
+    </div>
+    <a href="{{ route('super-admin.tenants.create') }}" class="btn btn-danger font-weight-bold">
+        <i class="fa-solid fa-plus me-1"></i> Register Tenant
+    </a>
+</div>
+
+<div class="card shadow-sm border-0">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-striped align-middle datatable w-100">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Organization</th>
+                        <th>Contact Email</th>
+                        <th>Phone</th>
+                        <th>Branches</th>
+                        <th>Users</th>
+                        <th>Status</th>
+                        <th>Created</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach($tenants as $tenant)
+                        <tr>
+                            <td>#{{ $tenant->id }}</td>
+                            <td>
+                                <strong>{{ $tenant->name }}</strong>
+                                @if($tenant->legal_name)
+                                    <div class="small text-muted">{{ $tenant->legal_name }}</div>
+                                @endif
+                            </td>
+                            <td>{{ $tenant->email }}</td>
+                            <td>{{ $tenant->phone }}</td>
+                            <td><span class="badge bg-secondary">{{ $tenant->branch_count }} Branches</span></td>
+                            <td><span class="badge bg-info text-dark">{{ $tenant->user_count }} Users</span></td>
+                            <td>
+                                <span class="badge bg-{{ $tenant->status == 'active' ? 'success' : ($tenant->status == 'suspended' ? 'warning' : 'danger') }}">
+                                    {{ ucfirst($tenant->status) }}
+                                </span>
+                            </td>
+                            <td>{{ \Carbon\Carbon::parse($tenant->created_at)->format('Y-m-d') }}</td>
+                            <td class="text-end">
+                                <a href="{{ route('super-admin.tenants.show', $tenant->id) }}" class="btn btn-sm btn-outline-primary me-1">
+                                    <i class="fa-solid fa-eye"></i> View Details
+                                </a>
+                                <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#statusModal{{ $tenant->id }}">
+                                    <i class="fa-solid fa-cog"></i> Status
+                                </button>
+                            </td>
+                        </tr>
+
+                        <!-- Status Modal -->
+                        <div class="modal fade" id="statusModal{{ $tenant->id }}" tabindex="-1">
+                            <div class="modal-dialog">
+                                <form action="{{ route('super-admin.tenants.status', $tenant->id) }}" method="POST">
+                                    @csrf
+                                    <div class="modal-content">
+                                        <div class="modal-header">
+                                            <h5 class="modal-title">Update Status — {{ $tenant->name }}</h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <div class="modal-body text-start">
+                                            <div class="mb-3">
+                                                <label class="form-label font-weight-bold">Account Status</label>
+                                                <select name="status" class="form-select">
+                                                    <option value="active" {{ $tenant->status == 'active' ? 'selected' : '' }}>Active (Full Access)</option>
+                                                    <option value="suspended" {{ $tenant->status == 'suspended' ? 'selected' : '' }}>Suspended (Access Blocked)</option>
+                                                    <option value="inactive" {{ $tenant->status == 'inactive' ? 'selected' : '' }}>Inactive (Archived)</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                            <button type="submit" class="btn btn-danger">Save Changes</button>
+                                        </div>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+@endsection
