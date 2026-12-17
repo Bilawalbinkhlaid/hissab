@@ -15,7 +15,7 @@ class IncomeHeadController extends Controller
 
         $incomeHeads = DB::table('income_heads')
             ->where('tenant_id', $tenantId)
-            ->orderBy('name', 'asc')
+            ->orderBy('id', 'desc')
             ->get();
 
         return view('tenant.income_heads.index', compact('incomeHeads'));
@@ -40,6 +40,12 @@ class IncomeHeadController extends Controller
         ]);
 
         AuditService::log('create', 'income_heads', $id, null, ['name' => $request->name]);
+
+        if ($request->input('action') === 'save_and_new') {
+            return redirect()->route('tenant.income-heads.index')
+                ->with('success', "Income Head '{$request->name}' created successfully! Ready to add another.")
+                ->with('open_modal', '#createIncomeHeadModal');
+        }
 
         return redirect()->route('tenant.income-heads.index')->with('success', 'Income Head created successfully!');
     }
@@ -67,5 +73,12 @@ class IncomeHeadController extends Controller
         AuditService::log('update', 'income_heads', $id, null, ['name' => $request->name]);
 
         return redirect()->route('tenant.income-heads.index')->with('success', 'Income Head updated successfully!');
+    }
+
+    public function destroy($id)
+    {
+        $tenantId = active_tenant_id();
+        DB::table('income_heads')->where('id', $id)->where('tenant_id', $tenantId)->delete();
+        return redirect()->route('tenant.income-heads.index')->with('success', 'Income Head deleted.');
     }
 }

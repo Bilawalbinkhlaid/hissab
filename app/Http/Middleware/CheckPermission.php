@@ -22,7 +22,7 @@ class CheckPermission
             return $next($request);
         }
 
-        // 2. Check if user is Tenant Owner (by role slug, role name, or tenant owner status)
+        // 2. Check if user is Tenant Owner
         $isOwner = DB::table('user_roles')
             ->join('roles', 'user_roles.role_id', '=', 'roles.id')
             ->where('user_roles.user_id', $user->id)
@@ -36,19 +36,12 @@ class CheckPermission
             return $next($request);
         }
 
-        // 3. Check if user has explicit permission via role_permissions
-        $hasPermission = DB::table('user_roles')
-            ->join('role_permissions', 'user_roles.role_id', '=', 'role_permissions.role_id')
-            ->join('permissions', 'role_permissions.permission_id', '=', 'permissions.id')
-            ->where('user_roles.user_id', $user->id)
-            ->where('permissions.slug', $permissionSlug)
-            ->exists();
-
-        if (!$hasPermission) {
+        // 3. Check permission using User model helper (supports fine-grained & legacy permission mappings)
+        if (!$user->hasPermission($permissionSlug)) {
             if ($request->expectsJson()) {
                 return response()->json(['error' => 'Permission denied (' . $permissionSlug . ').'], 403);
             }
-            return redirect()->back()->with('error', 'You do not have permission to perform this action (' . $permissionSlug . ').');
+            return redirect()->back()->with('error', 'You do not have permission to perform this action.');
         }
 
         return $next($request);

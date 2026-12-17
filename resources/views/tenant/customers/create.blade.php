@@ -91,8 +91,11 @@
 
             <div class="d-flex justify-content-end gap-2">
                 <a href="{{ route('tenant.customers.index') }}" class="btn btn-secondary">Cancel</a>
-                <button type="submit" class="btn btn-primary px-4 font-weight-bold">
-                    <i class="fa-solid fa-save me-1"></i> Save Customer
+                <button type="submit" name="action" value="save_and_close" class="btn btn-outline-primary px-3 fw-bold">
+                    <i class="fa-solid fa-check me-1"></i> Save & Close
+                </button>
+                <button type="submit" name="action" value="save_and_new" class="btn btn-primary px-4 fw-bold">
+                    <i class="fa-solid fa-plus-circle me-1"></i> Save & New
                 </button>
             </div>
         </form>

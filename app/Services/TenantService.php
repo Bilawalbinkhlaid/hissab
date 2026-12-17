@@ -22,6 +22,8 @@ class TenantService
                 'email' => $tenantData['email'],
                 'phone' => $tenantData['phone'],
                 'address' => $tenantData['address'] ?? null,
+                'logo' => $tenantData['logo'] ?? 'images/logo.png',
+                'tax_number' => $tenantData['tax_number'] ?? null,
                 'currency' => $tenantData['currency'] ?? 'PKR',
                 'date_format' => $tenantData['date_format'] ?? 'Y-m-d',
                 'status' => 'active',
@@ -118,6 +120,21 @@ class TenantService
                     'updated_at' => now(),
                 ]);
             }
+
+            // 7. Default Cash Account
+            DB::table('accounts')->insert([
+                'tenant_id' => $tenantId,
+                'branch_id' => $branchId,
+                'account_name' => 'Cash',
+                'account_number' => null,
+                'account_type' => 'cash',
+                'bank_name' => null,
+                'opening_balance' => 0.00,
+                'current_balance' => 0.00,
+                'status' => 'active',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
 
             AuditService::log('create', 'tenants', $tenantId, null, ['tenant' => $tenantData['name']]);
 

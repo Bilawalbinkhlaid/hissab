@@ -4,6 +4,11 @@
     </IfModule>
 
     RewriteEngine On
+    RewriteBase /hissab/public/
+
+    # Redirect /hissab/public/xxx to /hissab/xxx (strip /public from URL)
+    RewriteCond %{THE_REQUEST} /hissab/public/([^\s?]*) [NC]
+    RewriteRule ^ /hissab/%1 [L,NE,R=301]
 
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .

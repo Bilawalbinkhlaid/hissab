@@ -8,11 +8,17 @@
         <i class="fa-solid fa-arrow-left me-1"></i> Back to Tenants Directory
     </a>
     <div class="d-flex justify-content-between align-items-center">
-        <div>
-            <h3 class="fw-bold m-0">{{ $tenant->name }}</h3>
-            <p class="text-muted m-0">Tenant ID: #{{ $tenant->id }} | UUID: {{ $tenant->uuid }}</p>
+        <div class="d-flex align-items-center gap-3">
+            <img src="{{ asset($tenant->logo ?: 'images/logo.png') }}" alt="Logo" class="rounded border p-1 bg-white shadow-sm" style="height: 50px; width: auto; object-fit: contain;">
+            <div>
+                <h3 class="fw-bold m-0">{{ $tenant->name }}</h3>
+                <p class="text-muted m-0">Tenant ID: #{{ $tenant->id }} | UUID: {{ $tenant->uuid }} | STRN/NTN: {{ $tenant->tax_number ?? 'N/A' }}</p>
+            </div>
         </div>
-        <div>
+        <div class="d-flex align-items-center gap-2">
+            <a href="{{ route('super-admin.tenants.edit', $tenant->id) }}" class="btn btn-warning btn-sm font-weight-bold">
+                <i class="fa-solid fa-pen-to-square me-1"></i> Edit Tenant
+            </a>
             <span class="badge bg-{{ $tenant->status == 'active' ? 'success' : 'warning' }} fs-6">
                 {{ ucfirst($tenant->status) }}
             </span>

@@ -37,16 +37,34 @@
                                     {{ ucfirst($head->status) }}
                                 </span>
                             </td>
-                            <td class="text-center">
-                                <button class="btn btn-sm btn-outline-primary edit-head-btn"
-                                        data-id="{{ $head->id }}"
-                                        data-name="{{ $head->name }}"
-                                        data-description="{{ $head->description }}"
-                                        data-status="{{ $head->status }}"
-                                        data-bs-toggle="modal"
-                                        data-bs-target="#editExpenseHeadModal">
-                                    <i class="fa-solid fa-pen-to-square"></i> Edit
-                                </button>
+                            <td class="text-end">
+                                <div class="dropdown d-inline-block action-dropdown">
+                                    <button class="btn btn-light btn-sm rounded-circle p-0 btn-action-trigger" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                        <i class="fa-solid fa-ellipsis-vertical"></i>
+                                    </button>
+                                    <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">
+                                        <li>
+                                            <button type="button" class="dropdown-item py-2 edit-head-btn"
+                                                    data-id="{{ $head->id }}"
+                                                    data-name="{{ $head->name }}"
+                                                    data-description="{{ $head->description }}"
+                                                    data-status="{{ $head->status }}"
+                                                    data-bs-toggle="modal"
+                                                    data-bs-target="#editExpenseHeadModal">
+                                                <i class="fa-solid fa-pen-to-square me-2 text-secondary"></i> Edit Expense Head
+                                            </button>
+                                        </li>
+                                        <li><hr class="dropdown-divider my-1"></li>
+                                        <li>
+                                            <form action="{{ route('tenant.expense-heads.destroy', $head->id) }}" method="POST" class="delete-form" data-confirm="Are you sure you want to delete expense head {{ $head->name }}?">
+                                                @csrf
+                                                <button type="submit" class="dropdown-item py-2 text-danger">
+                                                    <i class="fa-solid fa-trash me-2"></i> Delete Expense Head
+                                                </button>
+                                            </form>
+                                        </li>
+                                    </ul>
+                                </div>
                             </td>
                         </tr>
                     @endforeach
@@ -78,7 +96,12 @@
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-                    <button type="submit" class="btn btn-primary">Save Expense Head</button>
+                    <button type="submit" name="action" value="save_and_close" class="btn btn-outline-primary fw-bold">
+                        <i class="fa-solid fa-check me-1"></i> Save & Close
+                    </button>
+                    <button type="submit" name="action" value="save_and_new" class="btn btn-primary fw-bold">
+                        <i class="fa-solid fa-plus-circle me-1"></i> Save & New
+                    </button>
                 </div>
             </form>
         </div>

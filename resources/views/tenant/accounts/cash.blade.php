@@ -6,11 +6,8 @@
 <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
         <h3 class="fw-bold m-0">Cash Accounts (Cash In Hand)</h3>
-        <p class="text-muted m-0">Manage cash drawers, petty cash, counter registers, and cash ledgers</p>
+        <p class="text-muted m-0">Primary default cash in hand drawer and cash ledger register</p>
     </div>
-    <button type="button" class="btn btn-success fw-bold shadow-sm" data-bs-toggle="modal" data-bs-target="#addCashModal">
-        <i class="fa-solid fa-plus-circle me-1"></i> Add Cash Account
-    </button>
 </div>
 
 <!-- Metrics Cards -->
@@ -76,10 +73,55 @@
                                 <td>{{ date('d M Y', strtotime($acc->created_at)) }}</td>
                                 <td class="text-end">
                                     <a href="{{ route('tenant.accounts.statement', $acc->id) }}" class="btn btn-outline-primary btn-sm fw-bold">
-                                        <i class="fa-solid fa-file-invoice me-1"></i> View Statement
+                                        <i class="fa-solid fa-file-invoice me-1"></i> Statement
                                     </a>
+                                    <button type="button" class="btn btn-outline-secondary btn-sm ms-1" data-bs-toggle="modal" data-bs-target="#editCashModal{{ $acc->id }}">
+                                        <i class="fa-solid fa-edit"></i> Edit
+                                    </button>
                                 </td>
                             </tr>
+
+                            <!-- Edit Cash Account Modal -->
+                            <div class="modal fade" id="editCashModal{{ $acc->id }}" tabindex="-1">
+                                <div class="modal-dialog">
+                                    <form action="{{ route('tenant.cash-accounts.update', $acc->id) }}" method="POST">
+                                        @csrf
+                                        <div class="modal-content">
+                                            <div class="modal-header bg-primary text-white">
+                                                <h5 class="modal-title fw-bold">Edit Cash Account — {{ $acc->account_name }}</h5>
+                                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                            </div>
+                                            <div class="modal-body text-start">
+                                                <div class="mb-3">
+                                                    <label class="form-label fw-bold">Account Name / Title <span class="text-danger">*</span></label>
+                                                    <input type="text" name="account_name" class="form-control" value="{{ $acc->account_name }}" required>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label fw-bold">Opening Cash Balance (PKR)</label>
+                                                    <div class="input-group">
+                                                        <span class="input-group-text bg-light">PKR</span>
+                                                        <input type="number" step="0.01" name="opening_balance" class="form-control" value="{{ $acc->opening_balance }}" min="0">
+                                                    </div>
+                                                    <div class="form-text text-muted">
+                                                        <i class="fa-solid fa-circle-info text-info me-1"></i> Updating the opening balance will recalculate your running Cash In Hand balance.
+                                                    </div>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label fw-bold">Status</label>
+                                                    <select name="status" class="form-select">
+                                                        <option value="active" {{ $acc->status == 'active' ? 'selected' : '' }}>Active</option>
+                                                        <option value="inactive" {{ $acc->status == 'inactive' ? 'selected' : '' }}>Inactive</option>
+                                                    </select>
+                                                </div>
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                                <button type="submit" class="btn btn-primary fw-bold">Save Changes</button>
+                                            </div>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
                         @endforeach
                     </tbody>
                 </table>
@@ -90,56 +132,9 @@
     <div class="card shadow-sm border-0 py-5 text-center bg-white">
         <div class="card-body py-4">
             <i class="fa-solid fa-cash-register fa-4x text-success opacity-50 mb-3"></i>
-            <h4 class="fw-bold text-dark">No Cash Accounts Added Yet</h4>
-            <p class="text-muted mb-4">You have not created any cash drawers or petty cash accounts yet.<br>Click below to set up your primary cash in hand account with an opening balance.</p>
-            <button type="button" class="btn btn-success fw-bold px-4 py-2 shadow-sm" data-bs-toggle="modal" data-bs-target="#addCashModal">
-                <i class="fa-solid fa-plus-circle me-1"></i> Add First Cash Account
-            </button>
+            <h4 class="fw-bold text-dark">Default Cash Account</h4>
+            <p class="text-muted mb-4">No cash accounts found for this tenant.</p>
         </div>
     </div>
 @endif
-
-<!-- Add Cash Account Modal -->
-<div class="modal fade" id="addCashModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog">
-        <form action="{{ route('tenant.cash-accounts.store') }}" method="POST">
-            @csrf
-            <div class="modal-content">
-                <div class="modal-header bg-success text-white">
-                    <h5 class="modal-title fw-bold"><i class="fa-solid fa-money-bill-wave me-2"></i> Add New Cash Account</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body">
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">Account Name / Title <span class="text-danger">*</span></label>
-                        <input type="text" name="account_name" class="form-control" placeholder="e.g. Main Cash Drawer, Counter Register 1, Petty Cash" required>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">Opening Cash Balance / Amount (PKR)</label>
-                        <div class="input-group">
-                            <span class="input-group-text bg-light">PKR</span>
-                            <input type="number" step="0.01" name="opening_balance" class="form-control" placeholder="0.00" value="0.00" min="0">
-                        </div>
-                        <div class="form-text text-muted">
-                            <i class="fa-solid fa-circle-info text-info me-1"></i> Entering an opening amount will initialize your Cash in Hand and post an opening financial transaction automatically.
-                        </div>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">Account Status</label>
-                        <select name="status" class="form-select">
-                            <option value="active" selected>Active</option>
-                            <option value="inactive">Inactive</option>
-                        </select>
-                    </div>
-                </div>
-                <div class="modal-footer bg-light">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-success fw-bold px-4">
-                        <i class="fa-solid fa-check me-1"></i> Save Cash Account
-                    </button>
-                </div>
-            </div>
-        </form>
-    </div>
-</div>
 @endsection

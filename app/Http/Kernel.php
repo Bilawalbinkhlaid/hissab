@@ -65,5 +65,6 @@ class Kernel extends HttpKernel
         'tenant.scope' => \App\Http\Middleware\TenantScopeMiddleware::class,
         'super.admin' => \App\Http\Middleware\SuperAdminMiddleware::class,
         'permission' => \App\Http\Middleware\CheckPermission::class,
+        'auth.api_token' => \App\Http\Middleware\AuthenticateApiToken::class,
     ];
 }

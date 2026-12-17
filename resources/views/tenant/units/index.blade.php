@@ -21,7 +21,6 @@
                     <tr>
                         <th>Unit Name</th>
                         <th>Short Code</th>
-                        <th>Decimal Quantities Allowed</th>
                         <th class="text-end">Actions</th>
                     </tr>
                 </thead>
@@ -30,15 +29,19 @@
                         <tr>
                             <td><strong>{{ $unit->name }}</strong></td>
                             <td><code>{{ $unit->short_name }}</code></td>
-                            <td>
-                                <span class="badge bg-{{ $unit->allow_decimal ? 'success' : 'secondary' }}">
-                                    {{ $unit->allow_decimal ? 'Yes (e.g. 1.5 kg)' : 'No (Integers Only)' }}
-                                </span>
-                            </td>
                             <td class="text-end">
-                                <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editUnitModal{{ $unit->id }}">
-                                    <i class="fa-solid fa-edit"></i> Edit
-                                </button>
+                                <div class="dropdown d-inline-block action-dropdown">
+                                    <button class="btn btn-light btn-sm rounded-circle p-0 btn-action-trigger" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                        <i class="fa-solid fa-ellipsis-vertical"></i>
+                                    </button>
+                                    <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">
+                                        <li>
+                                            <button type="button" class="dropdown-item py-2" data-bs-toggle="modal" data-bs-target="#editUnitModal{{ $unit->id }}">
+                                                <i class="fa-solid fa-pen-to-square me-2 text-secondary"></i> Edit Unit
+                                            </button>
+                                        </li>
+                                    </ul>
+                                </div>
                             </td>
                         </tr>
 
@@ -60,10 +63,6 @@
                                             <div class="mb-3">
                                                 <label class="form-label font-weight-bold">Short Name</label>
                                                 <input type="text" name="short_name" class="form-control" value="{{ $unit->short_name }}" required>
-                                            </div>
-                                            <div class="form-check">
-                                                <input class="form-check-input" type="checkbox" name="allow_decimal" value="1" id="editDecimal{{ $unit->id }}" {{ $unit->allow_decimal ? 'checked' : '' }}>
-                                                <label class="form-check-label fw-semibold" for="editDecimal{{ $unit->id }}">Allow Decimal Quantities</label>
                                             </div>
                                         </div>
                                         <div class="modal-footer">
@@ -100,14 +99,15 @@
                         <label class="form-label font-weight-bold">Short Name <span class="text-danger">*</span></label>
                         <input type="text" name="short_name" class="form-control" placeholder="e.g. kg, pcs, m" required>
                     </div>
-                    <div class="form-check">
-                        <input class="form-check-input" type="checkbox" name="allow_decimal" value="1" id="allowDecimal">
-                        <label class="form-check-label fw-semibold" for="allowDecimal">Allow Fractional / Decimal Quantities</label>
-                    </div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-                    <button type="submit" class="btn btn-primary">Create Unit</button>
+                    <button type="submit" name="action" value="save_and_close" class="btn btn-outline-primary fw-bold">
+                        <i class="fa-solid fa-check me-1"></i> Save & Close
+                    </button>
+                    <button type="submit" name="action" value="save_and_new" class="btn btn-primary fw-bold">
+                        <i class="fa-solid fa-plus-circle me-1"></i> Save & New
+                    </button>
                 </div>
             </div>
         </form>

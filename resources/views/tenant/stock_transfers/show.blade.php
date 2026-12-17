@@ -18,9 +18,9 @@
             </span>
 
             @if($transfer->status == 'in_transit')
-                <form action="{{ route('tenant.stock-transfers.receive', $transfer->id) }}" method="POST">
+                <form action="{{ route('tenant.stock-transfers.receive', $transfer->id) }}" method="POST" class="delete-form" data-confirm="Confirm receipt of transfer items at destination branch? Stock will be added to your active branch.">
                     @csrf
-                    <button type="submit" class="btn btn-success font-weight-bold" onclick="return confirm('Confirm receipt of transfer items at destination branch?')">
+                    <button type="submit" class="btn btn-success font-weight-bold">
                         <i class="fa-solid fa-check-circle me-1"></i> Receive & Accept Stock
                     </button>
                 </form>

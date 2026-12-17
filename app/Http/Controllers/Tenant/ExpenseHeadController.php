@@ -15,7 +15,7 @@ class ExpenseHeadController extends Controller
 
         $expenseHeads = DB::table('expense_heads')
             ->where('tenant_id', $tenantId)
-            ->orderBy('name', 'asc')
+            ->orderBy('id', 'desc')
             ->get();
 
         return view('tenant.expense_heads.index', compact('expenseHeads'));
@@ -40,6 +40,12 @@ class ExpenseHeadController extends Controller
         ]);
 
         AuditService::log('create', 'expense_heads', $id, null, ['name' => $request->name]);
+
+        if ($request->input('action') === 'save_and_new') {
+            return redirect()->route('tenant.expense-heads.index')
+                ->with('success', "Expense Head '{$request->name}' created successfully! Ready to add another.")
+                ->with('open_modal', '#createExpenseHeadModal');
+        }
 
         return redirect()->route('tenant.expense-heads.index')->with('success', 'Expense Head created successfully!');
     }
@@ -67,5 +73,12 @@ class ExpenseHeadController extends Controller
         AuditService::log('update', 'expense_heads', $id, null, ['name' => $request->name]);
 
         return redirect()->route('tenant.expense-heads.index')->with('success', 'Expense Head updated successfully!');
+    }
+
+    public function destroy($id)
+    {
+        $tenantId = active_tenant_id();
+        DB::table('expense_heads')->where('id', $id)->where('tenant_id', $tenantId)->delete();
+        return redirect()->route('tenant.expense-heads.index')->with('success', 'Expense Head deleted.');
     }
 }

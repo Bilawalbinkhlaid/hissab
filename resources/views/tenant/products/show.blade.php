@@ -20,26 +20,26 @@
     </div>
 </div>
 
-<div class="row g-4 mb-4">
-    <div class="col-md-3">
+<div class="row g-3 g-md-4 mb-4">
+    <div class="col-12 col-sm-6 col-lg-3">
         <div class="card p-3 shadow-sm border-0">
             <span class="text-muted small">Purchase Price</span>
             <h4 class="fw-bold m-0">PKR {{ number_format($product->purchase_price, 2) }}</h4>
         </div>
     </div>
-    <div class="col-md-3">
+    <div class="col-12 col-sm-6 col-lg-3">
         <div class="card p-3 shadow-sm border-0">
             <span class="text-muted small">Retail Sale Price</span>
             <h4 class="fw-bold text-success m-0">PKR {{ number_format($product->sale_price, 2) }}</h4>
         </div>
     </div>
-    <div class="col-md-3">
+    <div class="col-12 col-sm-6 col-lg-3">
         <div class="card p-3 shadow-sm border-0">
             <span class="text-muted small">Category / Brand</span>
             <h5 class="fw-bold text-dark m-0">{{ $product->category_name ?? 'Uncategorized' }} / {{ $product->brand_name ?? 'Generic' }}</h5>
         </div>
     </div>
-    <div class="col-md-3">
+    <div class="col-12 col-sm-6 col-lg-3">
         <div class="card p-3 shadow-sm border-0">
             <span class="text-muted small">Reorder Threshold</span>
             <h4 class="fw-bold text-danger m-0">{{ number_format($product->reorder_level, 2) }} {{ $product->unit_short_name }}</h4>
@@ -82,7 +82,7 @@
             </div>
             <div class="card-body p-0">
                 <div class="table-responsive">
-                    <table class="table table-hover align-middle m-0">
+                    <table class="table table-hover align-middle m-0" style="min-width: 550px;">
                         <thead class="table-light">
                             <tr>
                                 <th>Date</th>

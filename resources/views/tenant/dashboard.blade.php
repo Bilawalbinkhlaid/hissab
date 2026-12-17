@@ -1,369 +1,420 @@
 @extends('layouts.app')
 
-@section('title', 'Executive Dashboard & Analytics — Hissab')
+@section('title', 'Executive Dashboard — Hissab')
 
 @section('content')
-<!-- Header Banner -->
-<div class="d-flex justify-content-between align-items-center mb-4">
+<!-- Top Header & Quick Action Row -->
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
     <div>
-        <h3 class="fw-bold m-0 text-dark">Executive Business Dashboard</h3>
-        <p class="text-muted m-0">
-            Real-time multi-tenant financial overview for 
-            <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1">{{ $activeBranch ? $activeBranch->name : 'All Branches' }}</span>
+        <h2 class="fw-bold m-0 text-dark">Executive Dashboard</h2>
+        <p class="text-muted m-0 small">
+            Welcome back, <strong>{{ auth()->user()->name }}</strong>
+            @if($activeBranch)
+                | Active Branch: <span class="badge bg-teal" style="background-color: #007a78;">{{ $activeBranch->name }}</span>
+            @endif
         </p>
     </div>
-    <div class="d-flex gap-2 align-items-center">
-        <span class="badge bg-white text-dark shadow-sm border px-3 py-2 fs-6">
-            <i class="fa-solid fa-calendar-day text-primary me-2"></i> {{ date('l, d M Y') }}
-        </span>
+    <div class="d-flex gap-2">
+        <a href="{{ route('tenant.sales.create') }}" class="btn btn-sm btn-primary fw-bold">
+            <i class="fa-solid fa-plus me-1"></i> New Sale
+        </a>
+        <a href="{{ route('tenant.purchases.create') }}" class="btn btn-sm btn-outline-primary fw-bold">
+            <i class="fa-solid fa-cart-flatbed me-1"></i> New Purchase
+        </a>
+        <a href="{{ route('tenant.expenses.create') }}" class="btn btn-sm btn-outline-danger fw-bold">
+            <i class="fa-solid fa-receipt me-1"></i> Add Expense
+        </a>
+        <a href="{{ route('tenant.reports.cash-book') }}" class="btn btn-sm btn-outline-dark fw-bold">
+            <i class="fa-solid fa-book me-1"></i> Cash Book
+        </a>
     </div>
 </div>
 
-<!-- Quick Action Shortcuts -->
-<div class="card shadow-sm border-0 mb-4 bg-white">
-    <div class="card-body p-3">
-        <div class="d-flex flex-wrap gap-2 align-items-center">
-            <span class="fw-bold text-muted small text-uppercase me-2"><i class="fa-solid fa-bolt text-warning me-1"></i> Quick Actions:</span>
-            <a href="{{ route('tenant.sales.create') }}" class="btn btn-primary btn-sm fw-bold">
-                <i class="fa-solid fa-cart-plus me-1"></i> POS / New Sale
-            </a>
-            <a href="{{ route('tenant.purchases.create') }}" class="btn btn-outline-primary btn-sm fw-bold">
-                <i class="fa-solid fa-cart-flatbed me-1"></i> New Purchase Order
-            </a>
-            <a href="{{ route('tenant.cash-receipts.create') }}" class="btn btn-outline-success btn-sm fw-bold">
-                <i class="fa-solid fa-circle-arrow-down me-1"></i> Cash Receipt (CRV)
-            </a>
-            <a href="{{ route('tenant.cash-payments.create') }}" class="btn btn-outline-danger btn-sm fw-bold">
-                <i class="fa-solid fa-circle-arrow-up me-1"></i> Cash Payment (CPV)
-            </a>
-            <a href="{{ route('tenant.expenses.create') }}" class="btn btn-outline-dark btn-sm fw-bold">
-                <i class="fa-solid fa-receipt me-1"></i> Record Expense
-            </a>
-            <a href="{{ route('tenant.incomes.create') }}" class="btn btn-outline-info btn-sm fw-bold">
-                <i class="fa-solid fa-circle-dollar-to-slot me-1"></i> Direct Income
-            </a>
-            <a href="{{ route('tenant.cash-accounts.index') }}" class="btn btn-outline-success btn-sm fw-bold ms-auto">
-                <i class="fa-solid fa-money-bill-wave me-1"></i> Cash Accounts
-            </a>
-            <a href="{{ route('tenant.bank-accounts.index') }}" class="btn btn-outline-primary btn-sm fw-bold">
-                <i class="fa-solid fa-building-columns me-1"></i> Bank Accounts
-            </a>
-        </div>
-    </div>
-</div>
-
-<!-- Key Business Performance Metrics (4 Columns Grid) -->
+<!-- 8 KPI Cards Grid (4x2) -->
 <div class="row g-3 mb-4">
-    <!-- Today's Sales -->
-    <div class="col-md-3">
-        <div class="card p-3 shadow-sm border-0 border-start border-4 border-primary bg-white h-100">
-            <div class="d-flex justify-content-between align-items-center mb-1">
-                <span class="text-muted small text-uppercase fw-bold">Today's Sales</span>
-                <span class="badge bg-primary-subtle text-primary"><i class="fa-solid fa-cart-shopping me-1"></i> POS</span>
+    <!-- 1. Total Sales -->
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="card border-0 shadow-sm h-100 p-3 bg-white rounded-3">
+            <div class="d-flex align-items-center gap-3">
+                <div class="kpi-icon-circle kpi-icon-teal">
+                    <i class="fa-solid fa-cart-shopping"></i>
+                </div>
+                <div>
+                    <span class="text-muted small fw-bold">Monthly Sales</span>
+                    <h4 class="fw-bold text-dark m-0">PKR {{ number_format($stats['month_sales'], 0) }}</h4>
+                </div>
             </div>
-            <h3 class="fw-bold text-dark m-0">PKR {{ number_format($stats['today_sales'], 2) }}</h3>
-            <div class="mt-2 pt-2 border-top d-flex justify-content-between small text-muted">
-                <span>Monthly (MTD):</span>
-                <strong class="text-primary">PKR {{ number_format($stats['month_sales'], 2) }}</strong>
-            </div>
-        </div>
-    </div>
-
-    <!-- Today's Purchases -->
-    <div class="col-md-3">
-        <div class="card p-3 shadow-sm border-0 border-start border-4 border-info bg-white h-100">
-            <div class="d-flex justify-content-between align-items-center mb-1">
-                <span class="text-muted small text-uppercase fw-bold">Today's Purchases</span>
-                <span class="badge bg-info-subtle text-info"><i class="fa-solid fa-bag-shopping me-1"></i> Orders</span>
-            </div>
-            <h3 class="fw-bold text-dark m-0">PKR {{ number_format($stats['today_purchases'], 2) }}</h3>
-            <div class="mt-2 pt-2 border-top d-flex justify-content-between small text-muted">
-                <span>Total Acquired Inventory</span>
+            <div class="mt-3 pt-2 border-top d-flex justify-content-between text-muted small">
+                <span>Today's Sales:</span>
+                <strong class="text-teal" style="color: #007a78;">PKR {{ number_format($stats['today_sales'], 0) }}</strong>
             </div>
         </div>
     </div>
 
-    <!-- Operating Expenses & Direct Income -->
-    <div class="col-md-3">
-        <div class="card p-3 shadow-sm border-0 border-start border-4 border-warning bg-white h-100">
-            <div class="d-flex justify-content-between align-items-center mb-1">
-                <span class="text-muted small text-uppercase fw-bold">Today's Expenses</span>
-                <span class="badge bg-warning-subtle text-warning"><i class="fa-solid fa-receipt me-1"></i> Cost</span>
+    <!-- 2. Total Purchases -->
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="card border-0 shadow-sm h-100 p-3 bg-white rounded-3">
+            <div class="d-flex align-items-center gap-3">
+                <div class="kpi-icon-circle kpi-icon-blue">
+                    <i class="fa-solid fa-bag-shopping"></i>
+                </div>
+                <div>
+                    <span class="text-muted small fw-bold">Today's Purchases</span>
+                    <h4 class="fw-bold text-dark m-0">PKR {{ number_format($stats['today_purchases'], 0) }}</h4>
+                </div>
             </div>
-            <h3 class="fw-bold text-dark m-0">PKR {{ number_format($stats['today_expenses'], 2) }}</h3>
-            <div class="mt-2 pt-2 border-top d-flex justify-content-between small text-muted">
+            <div class="mt-3 pt-2 border-top d-flex justify-content-between text-muted small">
+                <span>Purchase Bills</span>
+                <a href="{{ route('tenant.purchases.index') }}" class="text-primary fw-bold text-decoration-none">View All</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. Receivables -->
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="card border-0 shadow-sm h-100 p-3 bg-white rounded-3">
+            <div class="d-flex align-items-center gap-3">
+                <div class="kpi-icon-circle kpi-icon-yellow">
+                    <i class="fa-solid fa-user-check"></i>
+                </div>
+                <div>
+                    <span class="text-muted small fw-bold">Receivables</span>
+                    <h4 class="fw-bold text-dark m-0">PKR {{ number_format($stats['total_receivables'], 0) }}</h4>
+                </div>
+            </div>
+            <div class="mt-3 pt-2 border-top d-flex justify-content-between text-muted small">
+                <span>Customer Dues</span>
+                <a href="{{ route('tenant.reports.receivables') }}" class="text-warning fw-bold text-decoration-none">Summary</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. Payables -->
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="card border-0 shadow-sm h-100 p-3 bg-white rounded-3">
+            <div class="d-flex align-items-center gap-3">
+                <div class="kpi-icon-circle kpi-icon-red">
+                    <i class="fa-solid fa-credit-card"></i>
+                </div>
+                <div>
+                    <span class="text-muted small fw-bold">Payables</span>
+                    <h4 class="fw-bold text-dark m-0">PKR {{ number_format($stats['total_payables'], 0) }}</h4>
+                </div>
+            </div>
+            <div class="mt-3 pt-2 border-top d-flex justify-content-between text-muted small">
+                <span>Supplier Dues</span>
+                <a href="{{ route('tenant.reports.payables') }}" class="text-danger fw-bold text-decoration-none">Summary</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. Cash In Hand -->
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="card border-0 shadow-sm h-100 p-3 bg-white rounded-3">
+            <div class="d-flex align-items-center gap-3">
+                <div class="kpi-icon-circle kpi-icon-teal">
+                    <i class="fa-solid fa-money-bill-wave"></i>
+                </div>
+                <div>
+                    <span class="text-muted small fw-bold">Cash In Hand</span>
+                    <h4 class="fw-bold text-dark m-0">PKR {{ number_format($stats['cash_balance'], 0) }}</h4>
+                </div>
+            </div>
+            <div class="mt-3 pt-2 border-top d-flex justify-content-between text-muted small">
+                <a href="{{ route('tenant.cash-accounts.index') }}" class="text-muted text-decoration-none">Manage</a>
+                <a href="{{ route('tenant.reports.cash-book') }}" class="text-primary fw-bold text-decoration-none">Cash Book</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- 6. Cash In Bank -->
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="card border-0 shadow-sm h-100 p-3 bg-white rounded-3">
+            <div class="d-flex align-items-center gap-3">
+                <div class="kpi-icon-circle kpi-icon-blue">
+                    <i class="fa-solid fa-building-columns"></i>
+                </div>
+                <div>
+                    <span class="text-muted small fw-bold">Cash In Bank</span>
+                    <h4 class="fw-bold text-dark m-0">PKR {{ number_format($stats['bank_balance'], 0) }}</h4>
+                </div>
+            </div>
+            <div class="mt-3 pt-2 border-top d-flex justify-content-between text-muted small">
+                <a href="{{ route('tenant.bank-accounts.index') }}" class="text-muted text-decoration-none">Manage</a>
+                <a href="{{ route('tenant.reports.bank-book') }}" class="text-primary fw-bold text-decoration-none">Bank Book</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- 7. Today's Expenses -->
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="card border-0 shadow-sm h-100 p-3 bg-white rounded-3">
+            <div class="d-flex align-items-center gap-3">
+                <div class="kpi-icon-circle kpi-icon-yellow">
+                    <i class="fa-solid fa-receipt"></i>
+                </div>
+                <div>
+                    <span class="text-muted small fw-bold">Today's Expenses</span>
+                    <h4 class="fw-bold text-dark m-0">PKR {{ number_format($stats['today_expenses'], 0) }}</h4>
+                </div>
+            </div>
+            <div class="mt-3 pt-2 border-top d-flex justify-content-between text-muted small">
                 <span>Direct Income:</span>
-                <strong class="text-success">PKR {{ number_format($stats['today_incomes'], 2) }}</strong>
+                <strong class="text-teal" style="color: #007a78;">PKR {{ number_format($stats['today_incomes'], 0) }}</strong>
             </div>
         </div>
     </div>
 
-    <!-- Today's Net Operating Profit -->
-    <div class="col-md-3">
-        <div class="card p-3 shadow-sm border-0 border-start border-4 {{ $stats['today_net_profit'] >= 0 ? 'border-success' : 'border-danger' }} bg-white h-100">
-            <div class="d-flex justify-content-between align-items-center mb-1">
-                <span class="text-muted small text-uppercase fw-bold">Today's Net Profit</span>
-                <span class="badge bg-{{ $stats['today_net_profit'] >= 0 ? 'success' : 'danger' }}-subtle text-{{ $stats['today_net_profit'] >= 0 ? 'success' : 'danger' }}">
-                    <i class="fa-solid fa-scale-balanced me-1"></i> Net
-                </span>
+    <!-- 8. Today's Net Profit -->
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="card border-0 shadow-sm h-100 p-3 bg-white rounded-3">
+            <div class="d-flex align-items-center gap-3">
+                <div class="kpi-icon-circle kpi-icon-teal">
+                    <i class="fa-solid fa-scale-balanced"></i>
+                </div>
+                <div>
+                    <span class="text-muted small fw-bold">Today's Net Profit</span>
+                    <h4 class="fw-bold text-dark m-0">PKR {{ number_format($stats['today_net_profit'], 0) }}</h4>
+                </div>
             </div>
-            <h3 class="fw-bold m-0 {{ $stats['today_net_profit'] >= 0 ? 'text-success' : 'text-danger' }}">
-                PKR {{ number_format($stats['today_net_profit'], 2) }}
-            </h3>
-            <div class="mt-2 pt-2 border-top d-flex justify-content-between small text-muted">
-                <span>Sales + Income - (Purchases + Expenses)</span>
+            <div class="mt-3 pt-2 border-top d-flex justify-content-between text-muted small">
+                <span>(Sales + Inc) - (Pur + Exp)</span>
             </div>
         </div>
     </div>
 </div>
 
-<!-- Financial Balances & Total Outstanding Ledgers (4 Columns Grid) -->
+<!-- Row 1: Primary Trends & Comparison Charts (3 Columns) -->
 <div class="row g-3 mb-4">
-    <!-- Cash In Hand -->
-    <div class="col-md-3">
-        <div class="card p-3 shadow-sm border-0 border-start border-4 border-success bg-white h-100">
-            <div class="d-flex justify-content-between align-items-center mb-2">
-                <span class="text-muted small text-uppercase fw-bold"><i class="fa-solid fa-money-bill-wave text-success me-1"></i> Cash In Hand</span>
-                <a href="{{ route('tenant.cash-accounts.index') }}" class="btn btn-xs btn-outline-success py-0 px-2 fw-bold" style="font-size: 0.75rem;">Manage</a>
+    <!-- Chart 1: Monthly Sales vs Purchases Bar Chart (Col-5) -->
+    <div class="col-lg-5">
+        <div class="card border-0 shadow-sm h-100 bg-white rounded-3">
+            <div class="card-header bg-white border-0 pt-3 pb-0 px-3 d-flex justify-content-between align-items-center">
+                <h6 class="fw-bold text-dark m-0">Monthly Sales vs Purchases <span class="text-muted fw-normal small">(Last 6 Months)</span></h6>
+                <div class="d-flex align-items-center gap-2 small">
+                    <span class="d-inline-block rounded-circle" style="width: 8px; height: 8px; background-color: #007a78;"></span> Sales
+                    <span class="d-inline-block rounded-circle ms-2" style="width: 8px; height: 8px; background-color: #38bdf8;"></span> Purchases
+                </div>
             </div>
-            <h3 class="fw-bold text-success m-0">PKR {{ number_format($stats['cash_balance'], 2) }}</h3>
-            <div class="mt-2 pt-2 border-top">
-                @forelse($cashAccountsList as $cAcc)
-                    <div class="d-flex justify-content-between small text-muted">
-                        <span class="text-truncate" style="max-width: 130px;">{{ $cAcc->account_name }}:</span>
-                        <strong class="text-dark">PKR {{ number_format($cAcc->current_balance, 2) }}</strong>
+            <div class="card-body p-3">
+                <canvas id="salesPurchasesChart" style="max-height: 220px;"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chart 2: 15-Day Daily Sales & Purchases Trend Line Chart (Col-4) -->
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm h-100 bg-white rounded-3">
+            <div class="card-header bg-white border-0 pt-3 pb-0 px-3 d-flex justify-content-between align-items-center">
+                <h6 class="fw-bold text-dark m-0">Daily Sales & Purchases <span class="text-muted fw-normal small">(15 Days)</span></h6>
+            </div>
+            <div class="card-body p-3">
+                <canvas id="dailyTrendChart" style="max-height: 220px;"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chart 3: Income vs Expense Trend (Col-3) -->
+    <div class="col-lg-3">
+        <div class="card border-0 shadow-sm h-100 bg-white rounded-3">
+            <div class="card-header bg-white border-0 pt-3 pb-0 px-3 d-flex justify-content-between align-items-center">
+                <h6 class="fw-bold text-dark m-0">Income vs Expense</h6>
+                <div class="d-flex align-items-center gap-2 small">
+                    <span class="d-inline-block rounded-circle" style="width: 8px; height: 8px; background-color: #013463;"></span> Inc
+                    <span class="d-inline-block rounded-circle ms-1" style="width: 8px; height: 8px; background-color: #e71e25;"></span> Exp
+                </div>
+            </div>
+            <div class="card-body p-3">
+                <canvas id="incomeExpenseChart" style="max-height: 220px;"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Row 2: Category Distribution & Top Products (3 Columns) -->
+<div class="row g-3 mb-4">
+    <!-- Chart 4: Category Sales Revenue Distribution -->
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm h-100 bg-white rounded-3">
+            <div class="card-header bg-white border-0 pt-3 pb-0 px-3 d-flex justify-content-between align-items-center">
+                <h6 class="fw-bold text-dark m-0">Sales by Product Category</h6>
+            </div>
+            <div class="card-body p-3">
+                @if(count($categorySales) > 0)
+                    <canvas id="categorySalesChart" style="max-height: 210px;"></canvas>
+                @else
+                    <div class="text-center py-4 my-auto">
+                        <i class="fa-solid fa-chart-pie text-muted opacity-50 display-6 mb-2"></i>
+                        <p class="text-muted small m-0">No category sales recorded yet.</p>
                     </div>
-                @empty
-                    <span class="small text-muted">0 Cash Accounts</span>
-                @endforelse
+                @endif
             </div>
         </div>
     </div>
 
-    <!-- Cash In Bank -->
-    <div class="col-md-3">
-        <div class="card p-3 shadow-sm border-0 border-start border-4 border-primary bg-white h-100">
-            <div class="d-flex justify-content-between align-items-center mb-2">
-                <span class="text-muted small text-uppercase fw-bold"><i class="fa-solid fa-building-columns text-primary me-1"></i> Cash In Bank</span>
-                <a href="{{ route('tenant.bank-accounts.index') }}" class="btn btn-xs btn-outline-primary py-0 px-2 fw-bold" style="font-size: 0.75rem;">Manage</a>
+    <!-- Chart 5: Expense Breakdown by Category -->
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm h-100 bg-white rounded-3">
+            <div class="card-header bg-white border-0 pt-3 pb-0 px-3 d-flex justify-content-between align-items-center">
+                <h6 class="fw-bold text-dark m-0">Expenses by Category</h6>
             </div>
-            <h3 class="fw-bold text-primary m-0">PKR {{ number_format($stats['bank_balance'], 2) }}</h3>
-            <div class="mt-2 pt-2 border-top">
-                @forelse($bankAccountsList as $bAcc)
-                    <div class="d-flex justify-content-between small text-muted">
-                        <span class="text-truncate" style="max-width: 130px;">{{ $bAcc->account_name }}:</span>
-                        <strong class="text-dark">PKR {{ number_format($bAcc->current_balance, 2) }}</strong>
+            <div class="card-body p-3">
+                @if(count($expenseCategories) > 0)
+                    <canvas id="expenseCategoryChart" style="max-height: 210px;"></canvas>
+                @else
+                    <div class="text-center py-4 my-auto">
+                        <i class="fa-solid fa-chart-line text-muted opacity-50 display-6 mb-2"></i>
+                        <p class="text-muted small m-0">No expense categories recorded yet.</p>
                     </div>
-                @empty
-                    <span class="small text-muted">0 Bank Accounts</span>
-                @endforelse
+                @endif
             </div>
         </div>
     </div>
 
-    <!-- Total Receivables (Combined Customer & Vendor Receivables) -->
-    <div class="col-md-3">
-        <div class="card p-3 shadow-sm border-0 border-start border-4 border-info bg-white h-100">
-            <div class="d-flex justify-content-between align-items-center mb-2">
-                <span class="text-muted small text-uppercase fw-bold"><i class="fa-solid fa-arrow-down-left-and-arrow-up-right text-info me-1"></i> Total Receivables</span>
-                <a href="{{ route('tenant.reports.customer-ledger') }}" class="btn btn-xs btn-outline-info py-0 px-2 fw-bold" style="font-size: 0.75rem;">Report</a>
+    <!-- Widget 1: Top Selling Products -->
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm h-100 bg-white rounded-3">
+            <div class="card-header bg-white border-0 pt-3 pb-0 px-3 d-flex justify-content-between align-items-center">
+                <h6 class="fw-bold text-dark m-0">Top Products <span class="text-muted fw-normal small">(By Sales)</span></h6>
+                <span class="text-muted small fw-bold">Amount</span>
             </div>
-            <h3 class="fw-bold text-dark m-0">PKR {{ number_format($stats['total_receivables'], 2) }}</h3>
-            <div class="mt-2 pt-2 border-top small text-muted">
-                <span>Combined total money owed to business (Customer dues + Vendor advance)</span>
-            </div>
-        </div>
-    </div>
-
-    <!-- Total Payables (Combined Vendor & Customer Payables) -->
-    <div class="col-md-3">
-        <div class="card p-3 shadow-sm border-0 border-start border-4 border-danger bg-white h-100">
-            <div class="d-flex justify-content-between align-items-center mb-2">
-                <span class="text-muted small text-uppercase fw-bold"><i class="fa-solid fa-hand-holding-dollar text-danger me-1"></i> Total Payables</span>
-                <a href="{{ route('tenant.reports.vendor-ledger') }}" class="btn btn-xs btn-outline-danger py-0 px-2 fw-bold" style="font-size: 0.75rem;">Report</a>
-            </div>
-            <h3 class="fw-bold text-dark m-0">PKR {{ number_format($stats['total_payables'], 2) }}</h3>
-            <div class="mt-2 pt-2 border-top small text-muted">
-                <span>Combined total money owed by business (Vendor dues + Customer advance)</span>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- Analytical Charts Row 1 -->
-<div class="row g-4 mb-4">
-    <!-- Chart 1: 7-Day Revenue vs Collections Trend Multi-Line Chart -->
-    <div class="col-md-7">
-        <div class="card shadow-sm border-0 h-100">
-            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
-                <h5 class="fw-bold m-0 text-primary"><i class="fa-solid fa-chart-line me-2"></i> 7-Day Revenue vs Collections Trend</h5>
-                <span class="badge bg-light text-muted border">Daily Movement</span>
-            </div>
-            <div class="card-body p-3">
-                <canvas id="sevenDaysTrendChart" style="max-height: 260px;"></canvas>
-            </div>
-        </div>
-    </div>
-
-    <!-- Chart 2: Operating Expenses Breakdown Doughnut -->
-    <div class="col-md-5">
-        <div class="card shadow-sm border-0 h-100">
-            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
-                <h5 class="fw-bold m-0 text-dark"><i class="fa-solid fa-pie-chart me-2"></i> Expenses Breakdown</h5>
-                <span class="badge bg-light text-muted border">By Category</span>
-            </div>
-            <div class="card-body p-3">
-                <canvas id="expenseDistributionChart" style="max-height: 260px;"></canvas>
+            <div class="card-body p-3 d-flex flex-column justify-content-center">
+                @if(count($topProducts) > 0)
+                    <div class="list-group list-group-flush">
+                        @foreach($topProducts as $tp)
+                            <div class="list-group-item px-0 d-flex justify-content-between align-items-center border-bottom-0 py-2">
+                                <div>
+                                    <strong class="text-dark small d-block">{{ $tp->name }}</strong>
+                                    <span class="text-muted extra-small" style="font-size: 0.75rem;">Qty: {{ number_format($tp->total_qty, 2) }}</span>
+                                </div>
+                                <span class="fw-bold text-teal small" style="color: #007a78;">PKR {{ number_format($tp->total_amount, 2) }}</span>
+                            </div>
+                        @endforeach
+                    </div>
+                @else
+                    <div class="text-center py-4 my-auto">
+                        <i class="fa-solid fa-box-open text-muted opacity-50 display-6 mb-2"></i>
+                        <p class="text-muted small m-0">No product sales recorded yet.</p>
+                    </div>
+                @endif
             </div>
         </div>
     </div>
 </div>
 
-<!-- Analytical Charts Row 2 -->
-<div class="row g-4 mb-4">
-    <!-- Chart 3: Monthly Sales vs Purchases Grouped Bar -->
-    <div class="col-md-7">
-        <div class="card shadow-sm border-0 h-100">
-            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
-                <h5 class="fw-bold m-0 text-success"><i class="fa-solid fa-chart-column me-2"></i> Monthly Sales vs Purchases (Last 6 Months)</h5>
+<!-- Row 3: Operations Data Tables & Activity Feeds (3 Columns) -->
+<div class="row g-3">
+    <!-- Feed 1: Recent Sales Invoices -->
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm h-100 bg-white rounded-3">
+            <div class="card-header bg-white border-0 pt-3 pb-0 px-3 d-flex justify-content-between align-items-center">
+                <h6 class="fw-bold text-dark m-0"><i class="fa-solid fa-file-invoice text-primary me-1"></i> Recent Sales Invoices</h6>
+                <a href="{{ route('tenant.sales.index') }}" class="small fw-bold text-primary text-decoration-none">View All</a>
             </div>
             <div class="card-body p-3">
-                <canvas id="monthlyComparisonChart" style="max-height: 260px;"></canvas>
+                @if(count($recentSales) > 0)
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0" style="font-size: 0.85rem;">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Invoice #</th>
+                                    <th>Customer</th>
+                                    <th class="text-end">Net Amt</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach($recentSales as $rs)
+                                    <tr>
+                                        <td><a href="{{ route('tenant.sales.show', $rs->id) }}" class="fw-bold text-decoration-none">{{ $rs->invoice_no }}</a></td>
+                                        <td>{{ Str::limit($rs->customer_name, 15) }}</td>
+                                        <td class="text-end fw-bold text-primary">PKR {{ number_format($rs->net_amount, 2) }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @else
+                    <div class="text-center py-4">
+                        <p class="text-muted small m-0">No sales invoices recorded.</p>
+                    </div>
+                @endif
             </div>
         </div>
     </div>
 
-    <!-- Chart 4: Top Best Selling Products Horizontal Bar -->
-    <div class="col-md-5">
-        <div class="card shadow-sm border-0 h-100">
-            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
-                <h5 class="fw-bold m-0 text-info"><i class="fa-solid fa-trophy me-2 text-warning"></i> Top 5 Best-Selling Products</h5>
+    <!-- Feed 2: Recent Purchase Orders -->
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm h-100 bg-white rounded-3">
+            <div class="card-header bg-white border-0 pt-3 pb-0 px-3 d-flex justify-content-between align-items-center">
+                <h6 class="fw-bold text-dark m-0"><i class="fa-solid fa-cart-flatbed text-info me-1"></i> Recent Purchases</h6>
+                <a href="{{ route('tenant.purchases.index') }}" class="small fw-bold text-primary text-decoration-none">View All</a>
             </div>
             <div class="card-body p-3">
-                <canvas id="topProductsChart" style="max-height: 260px;"></canvas>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- Operational Activity Stream & Low Stock Warning -->
-<div class="row g-4">
-    <!-- Low Stock Warning Table -->
-    <div class="col-md-4">
-        <div class="card shadow-sm border-0 h-100">
-            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
-                <h5 class="fw-bold m-0 text-danger"><i class="fa-solid fa-triangle-exclamation me-2"></i> Low Stock Warning</h5>
-                <span class="badge bg-danger">{{ $stats['low_stock_count'] }} Alert</span>
-            </div>
-            <div class="card-body p-0">
-                <div class="table-responsive">
-                    <table class="table table-hover align-middle m-0">
-                        <thead class="table-light">
-                            <tr>
-                                <th>Product</th>
-                                <th>Stock</th>
-                                <th>Reorder</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @forelse($lowStockProducts as $p)
+                @if(count($recentPurchases) > 0)
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0" style="font-size: 0.85rem;">
+                            <thead class="table-light">
                                 <tr>
-                                    <td>
-                                        <div class="fw-bold">{{ $p->name }}</div>
-                                        <code class="small text-muted">{{ $p->sku }}</code>
-                                    </td>
-                                    <td><span class="badge bg-danger fs-6">{{ number_format($p->current_stock, 2) }}</span></td>
-                                    <td class="text-muted">{{ number_format($p->reorder_level, 2) }}</td>
+                                    <th>Order #</th>
+                                    <th>Vendor</th>
+                                    <th class="text-end">Net Amt</th>
                                 </tr>
-                            @empty
-                                <tr>
-                                    <td colspan="3" class="text-center text-muted py-4">All product stocks are healthy!</td>
-                                </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
+                            </thead>
+                            <tbody>
+                                @foreach($recentPurchases as $rp)
+                                    <tr>
+                                        <td><a href="{{ route('tenant.purchases.show', $rp->id) }}" class="fw-bold text-decoration-none">{{ $rp->purchase_no }}</a></td>
+                                        <td>{{ Str::limit($rp->vendor_name, 15) }}</td>
+                                        <td class="text-end fw-bold text-danger">PKR {{ number_format($rp->net_amount, 2) }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @else
+                    <div class="text-center py-4">
+                        <p class="text-muted small m-0">No purchase orders recorded.</p>
+                    </div>
+                @endif
             </div>
         </div>
     </div>
 
-    <!-- Recent Sales Invoices -->
-    <div class="col-md-4">
-        <div class="card shadow-sm border-0 h-100">
-            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
-                <h5 class="fw-bold m-0 text-primary"><i class="fa-solid fa-file-invoice-dollar me-2"></i> Recent Sales</h5>
-                <a href="{{ route('tenant.sales.index') }}" class="btn btn-outline-primary btn-xs py-0 px-2 fw-bold">View All</a>
+    <!-- Widget 2: Low Stock Inventory Alerts -->
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm h-100 bg-white rounded-3">
+            <div class="card-header bg-white border-0 pt-3 pb-0 px-3 d-flex justify-content-between align-items-center">
+                <h6 class="fw-bold text-dark m-0"><i class="fa-solid fa-triangle-exclamation text-danger me-1"></i> Low Stock Alerts</h6>
+                <a href="{{ route('tenant.reports.stock') }}?low_stock_only=1" class="small fw-bold text-danger text-decoration-none">Stock Report</a>
             </div>
-            <div class="card-body p-0">
-                <div class="table-responsive">
-                    <table class="table table-hover align-middle m-0">
-                        <thead class="table-light">
-                            <tr>
-                                <th>Invoice</th>
-                                <th>Customer</th>
-                                <th>Amount</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @forelse($recentSales as $s)
+            <div class="card-body p-3">
+                @if(count($lowStockItems) > 0)
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0" style="font-size: 0.85rem;">
+                            <thead class="table-light">
                                 <tr>
-                                    <td><a href="{{ route('tenant.sales.show', $s->id) }}" class="fw-bold text-decoration-none">{{ $s->invoice_no }}</a></td>
-                                    <td class="small">{{ $s->customer_name }}</td>
-                                    <td class="fw-bold text-primary">PKR {{ number_format($s->net_amount, 2) }}</td>
+                                    <th>Product</th>
+                                    <th class="text-end">Stock</th>
+                                    <th class="text-end">Reorder</th>
                                 </tr>
-                            @empty
-                                <tr>
-                                    <td colspan="3" class="text-center text-muted py-4">No recent sales records.</td>
-                                </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Recent Financial Ledger Activity Stream -->
-    <div class="col-md-4">
-        <div class="card shadow-sm border-0 h-100">
-            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
-                <h5 class="fw-bold m-0 text-dark"><i class="fa-solid fa-receipt me-2 text-info"></i> Financial Activity Stream</h5>
-                <a href="{{ route('tenant.reports.cash-book') }}" class="btn btn-outline-dark btn-xs py-0 px-2 fw-bold">Cash Book</a>
-            </div>
-            <div class="card-body p-0">
-                <div class="table-responsive">
-                    <table class="table table-hover align-middle m-0">
-                        <thead class="table-light">
-                            <tr>
-                                <th>Voucher #</th>
-                                <th>Account</th>
-                                <th>Amount</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @forelse($recentTransactions as $ft)
-                                <tr>
-                                    <td>
-                                        <div class="fw-bold text-dark small">{{ $ft->voucher_no }}</div>
-                                        <div class="text-muted" style="font-size: 0.7rem;">{{ date('d M Y', strtotime($ft->transaction_date)) }}</div>
-                                    </td>
-                                    <td class="small text-truncate" style="max-width: 100px;">{{ $ft->account_name ?: 'Ledger' }}</td>
-                                    <td>
-                                        @if($ft->debit > 0)
-                                            <span class="text-success fw-bold small">+PKR {{ number_format($ft->debit, 2) }}</span>
-                                        @else
-                                            <span class="text-danger fw-bold small">-PKR {{ number_format($ft->credit, 2) }}</span>
-                                        @endif
-                                    </td>
-                                </tr>
-                            @empty
-                                <tr>
-                                    <td colspan="3" class="text-center text-muted py-4">No financial activity recorded yet.</td>
-                                </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
+                            </thead>
+                            <tbody>
+                                @foreach($lowStockItems as $lsi)
+                                    <tr>
+                                        <td><strong class="text-dark">{{ $lsi->name }}</strong></td>
+                                        <td class="text-end text-danger fw-bold">{{ number_format($lsi->current_stock, 2) }} {{ $lsi->unit_name }}</td>
+                                        <td class="text-end text-muted">{{ number_format($lsi->reorder_level, 2) }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @else
+                    <div class="text-center py-4">
+                        <i class="fa-solid fa-circle-check text-success display-6 mb-2"></i>
+                        <p class="text-muted small m-0">All stock levels are above reorder limits!</p>
+                    </div>
+                @endif
             </div>
         </div>
     </div>
@@ -373,105 +424,178 @@
 @section('scripts')
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
-    // 1. 7-Day Revenue vs Collections Trend (Multi-Line Chart)
-    const ctxTrend = document.getElementById('sevenDaysTrendChart').getContext('2d');
-    new Chart(ctxTrend, {
-        type: 'line',
-        data: {
-            labels: {!! json_encode($sevenDaysTrend['labels']) !!},
-            datasets: [
-                {
-                    label: 'Net Sales Invoiced (PKR)',
-                    data: {!! json_encode($sevenDaysTrend['sales']) !!},
-                    borderColor: '#2563eb',
-                    backgroundColor: 'rgba(37, 99, 235, 0.08)',
-                    tension: 0.3,
-                    fill: true,
-                    pointRadius: 4
-                },
-                {
-                    label: 'Cash Receipts Collected (PKR)',
-                    data: {!! json_encode($sevenDaysTrend['receipts']) !!},
-                    borderColor: '#10b981',
-                    backgroundColor: 'rgba(16, 185, 129, 0.08)',
-                    tension: 0.3,
-                    fill: true,
-                    pointRadius: 4
-                }
-            ]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            scales: { y: { beginAtZero: true } }
-        }
-    });
-
-    // 2. Expenses Breakdown Doughnut
-    const ctxExp = document.getElementById('expenseDistributionChart').getContext('2d');
-    new Chart(ctxExp, {
-        type: 'doughnut',
-        data: {
-            labels: {!! json_encode($expenseDistribution->pluck('name')) !!},
-            datasets: [{
-                data: {!! json_encode($expenseDistribution->pluck('total_amount')) !!},
-                backgroundColor: ['#ef4444', '#f59e0b', '#3b82f6', '#10b981', '#8b5cf6', '#64748b']
-            }]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: { legend: { position: 'bottom' } }
-        }
-    });
-
-    // 3. Monthly Sales vs Purchases Grouped Bar
-    const ctxMonthly = document.getElementById('monthlyComparisonChart').getContext('2d');
-    new Chart(ctxMonthly, {
+    // 1. Sales & Purchases Grouped Bar Chart (6 Months)
+    const ctxSP = document.getElementById('salesPurchasesChart').getContext('2d');
+    new Chart(ctxSP, {
         type: 'bar',
         data: {
             labels: {!! json_encode($monthlyComparison['labels']) !!},
             datasets: [
                 {
-                    label: 'Sales Revenue (PKR)',
+                    label: 'Sales',
                     data: {!! json_encode($monthlyComparison['sales']) !!},
-                    backgroundColor: '#10b981',
-                    borderRadius: 4
+                    backgroundColor: '#007a78',
+                    borderRadius: 4,
+                    barPercentage: 0.6
                 },
                 {
-                    label: 'Purchases Cost (PKR)',
+                    label: 'Purchases',
                     data: {!! json_encode($monthlyComparison['purchases']) !!},
-                    backgroundColor: '#3b82f6',
-                    borderRadius: 4
+                    backgroundColor: '#38bdf8',
+                    borderRadius: 4,
+                    barPercentage: 0.6
                 }
             ]
         },
         options: {
             responsive: true,
             maintainAspectRatio: false,
-            scales: { y: { beginAtZero: true } }
+            plugins: { legend: { display: false } },
+            scales: {
+                x: { grid: { display: false } },
+                y: {
+                    beginAtZero: true,
+                    grid: { color: '#f1f5f9' },
+                    ticks: {
+                        callback: function(val) {
+                            return val >= 1000000 ? (val/1000000) + 'M' : (val >= 1000 ? (val/1000) + 'K' : val);
+                        }
+                    }
+                }
+            }
         }
     });
 
-    // 4. Top 5 Best-Selling Products Horizontal Bar
-    const ctxTop = document.getElementById('topProductsChart').getContext('2d');
-    new Chart(ctxTop, {
-        type: 'bar',
+    // 2. 15-Day Daily Sales & Purchases Trend Line Chart
+    const ctxDT = document.getElementById('dailyTrendChart').getContext('2d');
+    new Chart(ctxDT, {
+        type: 'line',
         data: {
-            labels: {!! json_encode($topProducts->pluck('name')) !!},
+            labels: {!! json_encode($dailyTrend['labels']) !!},
+            datasets: [
+                {
+                    label: 'Daily Sales',
+                    data: {!! json_encode($dailyTrend['sales']) !!},
+                    borderColor: '#013463',
+                    backgroundColor: 'rgba(1, 52, 99, 0.08)',
+                    tension: 0.3,
+                    pointRadius: 3
+                },
+                {
+                    label: 'Daily Purchases',
+                    data: {!! json_encode($dailyTrend['purchases']) !!},
+                    borderColor: '#38bdf8',
+                    backgroundColor: 'rgba(56, 189, 248, 0.05)',
+                    tension: 0.3,
+                    pointRadius: 3
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                x: { grid: { display: false } },
+                y: {
+                    beginAtZero: true,
+                    grid: { color: '#f1f5f9' },
+                    ticks: {
+                        callback: function(val) {
+                            return val >= 1000 ? (val/1000) + 'K' : val;
+                        }
+                    }
+                }
+            }
+        }
+    });
+
+    // 3. Income vs Expense Line Chart
+    const ctxIE = document.getElementById('incomeExpenseChart').getContext('2d');
+    new Chart(ctxIE, {
+        type: 'line',
+        data: {
+            labels: {!! json_encode($incomeVsExpense['labels']) !!},
+            datasets: [
+                {
+                    label: 'Income',
+                    data: {!! json_encode($incomeVsExpense['income']) !!},
+                    borderColor: '#013463',
+                    backgroundColor: 'rgba(1, 52, 99, 0.08)',
+                    tension: 0.3,
+                    pointRadius: 3
+                },
+                {
+                    label: 'Expense',
+                    data: {!! json_encode($incomeVsExpense['expense']) !!},
+                    borderColor: '#e71e25',
+                    backgroundColor: 'rgba(231, 30, 37, 0.08)',
+                    tension: 0.3,
+                    pointRadius: 3
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                x: { grid: { display: false } },
+                y: {
+                    beginAtZero: true,
+                    grid: { color: '#f1f5f9' },
+                    ticks: {
+                        callback: function(val) {
+                            return val >= 1000 ? (val/1000) + 'K' : val;
+                        }
+                    }
+                }
+            }
+        }
+    });
+
+    // 4. Category-wise Sales Chart (Doughnut)
+    @if(count($categorySales) > 0)
+    const ctxCS = document.getElementById('categorySalesChart').getContext('2d');
+    new Chart(ctxCS, {
+        type: 'doughnut',
+        data: {
+            labels: {!! json_encode($categorySales->pluck('name')) !!},
             datasets: [{
-                label: 'Quantity Sold',
-                data: {!! json_encode($topProducts->pluck('total_qty')) !!},
-                backgroundColor: '#8b5cf6',
-                borderRadius: 4
+                data: {!! json_encode($categorySales->pluck('total_amount')) !!},
+                backgroundColor: ['#013463', '#e71e25', '#0284c7', '#f59e0b', '#8b5cf6', '#10b981']
             }]
         },
         options: {
-            indexAxis: 'y',
             responsive: true,
             maintainAspectRatio: false,
-            scales: { x: { beginAtZero: true } }
+            plugins: {
+                legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } }
+            }
         }
     });
+    @endif
+
+    // 5. Expenses by Category Chart (Doughnut)
+    @if(count($expenseCategories) > 0)
+    const ctxEC = document.getElementById('expenseCategoryChart').getContext('2d');
+    new Chart(ctxEC, {
+        type: 'doughnut',
+        data: {
+            labels: {!! json_encode($expenseCategories->pluck('name')) !!},
+            datasets: [{
+                data: {!! json_encode($expenseCategories->pluck('total_amount')) !!},
+                backgroundColor: ['#ef4444', '#f59e0b', '#3b82f6', '#10b981', '#6366f1', '#84cc16']
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } }
+            }
+        }
+    });
+    @endif
 </script>
 @endsection

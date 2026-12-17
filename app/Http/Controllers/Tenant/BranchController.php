@@ -15,7 +15,7 @@ class BranchController extends Controller
 
         $branches = DB::table('branches')
             ->where('tenant_id', $tenantId)
-            ->orderBy('id', 'asc')
+            ->orderBy('id', 'desc')
             ->get();
 
         return view('tenant.branches.index', compact('branches'));

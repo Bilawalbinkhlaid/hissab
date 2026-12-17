@@ -36,9 +36,18 @@
                                 </span>
                             </td>
                             <td class="text-end">
-                                <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editBrandModal{{ $brand->id }}">
-                                    <i class="fa-solid fa-edit"></i> Edit
-                                </button>
+                                <div class="dropdown d-inline-block action-dropdown">
+                                    <button class="btn btn-light btn-sm rounded-circle p-0 btn-action-trigger" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                        <i class="fa-solid fa-ellipsis-vertical"></i>
+                                    </button>
+                                    <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">
+                                        <li>
+                                            <button type="button" class="dropdown-item py-2" data-bs-toggle="modal" data-bs-target="#editBrandModal{{ $brand->id }}">
+                                                <i class="fa-solid fa-pen-to-square me-2 text-secondary"></i> Edit Brand
+                                            </button>
+                                        </li>
+                                    </ul>
+                                </div>
                             </td>
                         </tr>
 
@@ -98,7 +107,12 @@
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-                    <button type="submit" class="btn btn-primary">Create Brand</button>
+                    <button type="submit" name="action" value="save_and_close" class="btn btn-outline-primary fw-bold">
+                        <i class="fa-solid fa-check me-1"></i> Save & Close
+                    </button>
+                    <button type="submit" name="action" value="save_and_new" class="btn btn-primary fw-bold">
+                        <i class="fa-solid fa-plus-circle me-1"></i> Save & New
+                    </button>
                 </div>
             </div>
         </form>
