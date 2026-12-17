@@ -40,9 +40,32 @@
                                 </span>
                             </td>
                             <td class="text-end">
-                                <a href="{{ route('tenant.purchase-returns.show', $r->id) }}" class="btn btn-sm btn-outline-primary">
-                                    <i class="fa-solid fa-eye me-1"></i> Details
-                                </a>
+                                <div class="dropdown d-inline-block action-dropdown">
+                                    <button class="btn btn-light btn-sm rounded-circle p-0 btn-action-trigger" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                        <i class="fa-solid fa-ellipsis-vertical"></i>
+                                    </button>
+                                    <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">
+                                        <li>
+                                            <a class="dropdown-item py-2" href="{{ route('tenant.purchase-returns.show', $r->id) }}">
+                                                <i class="fa-solid fa-eye me-2 text-primary"></i> View Details
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a class="dropdown-item py-2" href="{{ route('tenant.purchase-returns.edit', $r->id) }}">
+                                                <i class="fa-solid fa-pen-to-square me-2 text-secondary"></i> Edit Return
+                                            </a>
+                                        </li>
+                                        <li><hr class="dropdown-divider my-1"></li>
+                                        <li>
+                                            <form action="{{ route('tenant.purchase-returns.destroy', $r->id) }}" method="POST" class="delete-form" data-confirm="Are you sure you want to delete purchase return {{ $r->return_no }}? Stock, cash/bank balance, and vendor ledger entries will be reversed.">
+                                                @csrf
+                                                <button type="submit" class="dropdown-item py-2 text-danger">
+                                                    <i class="fa-solid fa-trash me-2"></i> Delete Return
+                                                </button>
+                                            </form>
+                                        </li>
+                                    </ul>
+                                </div>
                             </td>
                         </tr>
                     @endforeach

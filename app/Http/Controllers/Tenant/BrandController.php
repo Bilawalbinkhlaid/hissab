@@ -41,6 +41,15 @@ class BrandController extends Controller
 
         AuditService::log('create', 'brands', $id, null, ['name' => $request->name]);
 
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json(['success' => true, 'brand' => ['id' => $id, 'name' => $request->name]]);
+        }
+
+        if ($request->input('action') === 'save_and_new') {
+            return back()->with('success', "Brand '{$request->name}' created successfully! Ready to add another.")
+                ->with('open_modal', '#createBrandModal');
+        }
+
         return back()->with('success', 'Brand created successfully.');
     }
 

@@ -30,61 +30,67 @@
                     <input type="text" name="name" class="form-control" placeholder="Dell Inspiron 15 Laptop" value="{{ old('name') }}" required>
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label">Category</label>
-                    <select name="category_id" class="form-select select2">
-                        <option value="">Select Category</option>
-                        @foreach($categories as $c)
-                            <option value="{{ $c->id }}">{{ $c->name }}</option>
-                        @endforeach
-                    </select>
+                    <label class="form-label font-weight-bold">Category</label>
+                    <div class="input-group">
+                        <select name="category_id" id="productCategorySelect" class="form-select select2">
+                            <option value="">Select Category</option>
+                            @foreach($categories as $c)
+                                <option value="{{ $c->id }}">{{ $c->name }}</option>
+                            @endforeach
+                        </select>
+                        <button type="button" class="btn btn-quick-add" data-bs-toggle="modal" data-bs-target="#quickAddCategoryModal" title="Quick Add Category">
+                            <i class="fa-solid fa-plus"></i>
+                        </button>
+                    </div>
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label">Brand</label>
-                    <select name="brand_id" class="form-select select2">
-                        <option value="">Select Brand</option>
-                        @foreach($brands as $b)
-                            <option value="{{ $b->id }}">{{ $b->name }}</option>
-                        @endforeach
-                    </select>
+                    <label class="form-label font-weight-bold">Brand</label>
+                    <div class="input-group">
+                        <select name="brand_id" class="form-select select2">
+                            <option value="">Select Brand</option>
+                            @foreach($brands as $b)
+                                <option value="{{ $b->id }}">{{ $b->name }}</option>
+                            @endforeach
+                        </select>
+                        <button type="button" class="btn btn-quick-add" data-bs-toggle="modal" data-bs-target="#quickAddBrandModal" title="Quick Add Brand">
+                            <i class="fa-solid fa-plus"></i>
+                        </button>
+                    </div>
                 </div>
-                <div class="col-md-4">
+                <div class="col-md-3">
                     <label class="form-label font-weight-bold">Measurement Unit <span class="text-danger">*</span></label>
-                    <select name="unit_id" class="form-select" required>
-                        @foreach($units as $u)
-                            <option value="{{ $u->id }}">{{ $u->name }} ({{ $u->short_name }})</option>
-                        @endforeach
-                    </select>
+                    <div class="input-group">
+                        <select name="unit_id" class="form-select" required>
+                            @foreach($units as $u)
+                                <option value="{{ $u->id }}">{{ $u->name }} ({{ $u->short_name }})</option>
+                            @endforeach
+                        </select>
+                        <button type="button" class="btn btn-quick-add" data-bs-toggle="modal" data-bs-target="#quickAddUnitModal" title="Quick Add Unit">
+                            <i class="fa-solid fa-plus"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label font-weight-bold">Unit Quantity (Pcs/Pack) <span class="text-danger">*</span></label>
+                    <input type="number" step="0.001" name="unit_qty" class="form-control" placeholder="1.000 (e.g. 12 for Dozen)" value="{{ old('unit_qty', '1.000') }}" required>
+                    <div class="form-text text-muted">e.g., 12 for Dozen, 10 for Box, 1 for Piece.</div>
                 </div>
             </div>
 
             <h5 class="fw-bold text-primary border-bottom pb-2 mb-3">2. Pricing & Tax</h5>
             <div class="row g-3 mb-4">
-                <div class="col-md-3">
-                    <label class="form-label font-weight-bold">Purchase Price <span class="text-danger">*</span></label>
+                <div class="col-md-6">
+                    <label class="form-label font-weight-bold">Unit Purchase Price <span class="text-danger">*</span></label>
                     <div class="input-group">
                         <span class="input-group-text">PKR</span>
                         <input type="number" step="0.01" name="purchase_price" class="form-control" placeholder="0.00" value="{{ old('purchase_price') }}" required>
                     </div>
                 </div>
-                <div class="col-md-3">
-                    <label class="form-label font-weight-bold">Retail Sale Price <span class="text-danger">*</span></label>
+                <div class="col-md-6">
+                    <label class="form-label font-weight-bold">Unit Retail Sale Price <span class="text-danger">*</span></label>
                     <div class="input-group">
                         <span class="input-group-text">PKR</span>
                         <input type="number" step="0.01" name="sale_price" class="form-control" placeholder="0.00" value="{{ old('sale_price') }}" required>
-                    </div>
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label">Wholesale Price</label>
-                    <div class="input-group">
-                        <span class="input-group-text">PKR</span>
-                        <input type="number" step="0.01" name="wholesale_price" class="form-control" placeholder="0.00">
-                    </div>
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label">Minimum Floor Price</label>
-                    <div class="input-group">
-                        <span class="input-group-text">PKR</span>
-                        <input type="number" step="0.01" name="min_sale_price" class="form-control" placeholder="0.00">
                     </div>
                 </div>
             </div>
@@ -113,8 +119,11 @@
 
             <div class="d-flex justify-content-end gap-2">
                 <a href="{{ route('tenant.products.index') }}" class="btn btn-secondary">Cancel</a>
-                <button type="submit" class="btn btn-primary px-4 font-weight-bold">
-                    <i class="fa-solid fa-save me-1"></i> Register Product
+                <button type="submit" name="action" value="save_and_close" class="btn btn-outline-primary px-3 fw-bold">
+                    <i class="fa-solid fa-check me-1"></i> Save & Close
+                </button>
+                <button type="submit" name="action" value="save_and_new" class="btn btn-primary px-4 fw-bold">
+                    <i class="fa-solid fa-plus-circle me-1"></i> Save & New
                 </button>
             </div>
         </form>

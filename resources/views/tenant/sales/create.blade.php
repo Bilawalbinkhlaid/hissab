@@ -1,13 +1,13 @@
 @extends('layouts.app')
 
-@section('title', 'POS / New Sale — Hissab')
+@section('title', 'New Sales Invoice — Hissab')
 
 @section('content')
 <div class="mb-4">
     <a href="{{ route('tenant.sales.index') }}" class="btn btn-outline-secondary btn-sm mb-2">
         <i class="fa-solid fa-arrow-left me-1"></i> Back to Sales List
     </a>
-    <h3 class="fw-bold m-0">Point of Sale / New Sales Invoice</h3>
+    <h3 class="fw-bold m-0">Create Sales Invoice</h3>
 </div>
 
 <div class="card shadow-sm border-0">
@@ -15,67 +15,131 @@
         <form action="{{ route('tenant.sales.store') }}" method="POST" id="saleForm">
             @csrf
 
-            <h5 class="fw-bold text-primary border-bottom pb-2 mb-3">1. Customer & Date Selection</h5>
+            <h5 class="fw-bold text-primary border-bottom pb-2 mb-3">1. Invoice Header Info</h5>
             <div class="row g-3 mb-4">
-                <div class="col-md-6">
+                <div class="col-md-4">
                     <label class="form-label font-weight-bold">Select Customer <span class="text-danger">*</span></label>
-                    <select name="customer_id" class="form-select select2" required>
-                        <option value="">Select Customer</option>
-                        @foreach($customers as $c)
-                            <option value="{{ $c->id }}">{{ $c->name }} (Code: {{ $c->customer_code }} | Phone: {{ $c->phone }})</option>
-                        @endforeach
-                    </select>
+                    <div class="input-group">
+                        <select name="customer_id" id="customerSelect" class="form-select select2" required>
+                            <option value="">Select Customer</option>
+                            @foreach($customers as $c)
+                                <option value="{{ $c->id }}">{{ $c->name }} (Code: {{ $c->customer_code }})</option>
+                            @endforeach
+                        </select>
+                        <button type="button" class="btn btn-quick-add" data-bs-toggle="modal" data-bs-target="#quickAddCustomerModal" title="Quick Add Customer">
+                            <i class="fa-solid fa-plus"></i>
+                        </button>
+                    </div>
                 </div>
-                <div class="col-md-3">
+
+                <div class="col-md-4">
                     <label class="form-label font-weight-bold">Invoice Date <span class="text-danger">*</span></label>
                     <input type="date" name="sale_date" class="form-control" value="{{ date('Y-m-d') }}" required>
                 </div>
-                <div class="col-md-3">
-                    <label class="form-label font-weight-bold">Payment Receiving Account</label>
-                    <select name="account_id" class="form-select">
+
+                <div class="col-md-4">
+                    <label class="form-label font-weight-bold">Deposit Account (If Paid Now)</label>
+                    <select name="account_id" id="accountSelect" class="form-select select2">
+                        <option value="">-- Cash / Default Bank Account --</option>
                         @foreach($accounts as $acc)
-                            <option value="{{ $acc->id }}">{{ $acc->account_name }} ({{ ucfirst($acc->account_type) }})</option>
+                            <option value="{{ $acc->id }}" {{ strtolower($acc->account_type) == 'cash' || strtolower($acc->account_name) == 'cash' ? 'selected' : '' }}>{{ $acc->account_name }} ({{ ucfirst($acc->account_type) }})</option>
                         @endforeach
                     </select>
                 </div>
             </div>
 
+            <style>
+                .items-table-wrapper {
+                    overflow-x: auto;
+                    max-width: 100%;
+                }
+                #itemsTable {
+                    min-width: 1100px;
+                }
+                #itemsTable th {
+                    white-space: nowrap;
+                    font-size: 0.8rem;
+                    text-transform: uppercase;
+                    letter-spacing: 0.5px;
+                }
+                #itemsTable td {
+                    padding: 6px;
+                    vertical-align: middle;
+                }
+                #itemsTable .form-control, #itemsTable .form-select {
+                    font-size: 0.85rem;
+                    padding: 0.3rem 0.4rem;
+                }
+            </style>
+
             <h5 class="fw-bold text-primary border-bottom pb-2 mb-3">2. Invoice Line Items</h5>
-            <div class="table-responsive mb-4">
-                <table class="table table-bordered align-middle" id="itemsTable">
+            <div class="table-scroll-hint d-lg-none">
+                <i class="fa-solid fa-arrows-left-right me-1 text-primary"></i> Swipe horizontally to see all columns (Quantities, Rates, Discounts)
+            </div>
+            <div class="table-responsive items-table-wrapper mb-4">
+                <table class="table table-bordered align-middle table-dense-items" id="itemsTable">
                     <thead class="table-light">
                         <tr>
-                            <th style="width: 40%;">Product</th>
-                            <th style="width: 15%;">Available Stock</th>
-                            <th style="width: 15%;">Quantity</th>
-                            <th style="width: 15%;">Unit Rate (PKR)</th>
-                            <th style="width: 15%;">Line Total (PKR)</th>
-                            <th style="width: 5%;" class="text-center">Action</th>
+                            <th style="width: 14%;">Category</th>
+                            <th style="width: 20%;">Product <span class="text-danger">*</span></th>
+                            <th style="width: 7%;">Unit</th>
+                            <th style="width: 7%;">Unit Qty</th>
+                            <th style="width: 8%;">Sale Qty <span class="text-danger">*</span></th>
+                            <th style="width: 8%;">Total Qty</th>
+                            <th style="width: 9%;">Price (PKR) <span class="text-danger">*</span></th>
+                            <th style="width: 9%;">Total</th>
+                            <th style="width: 6%;">Disc %</th>
+                            <th style="width: 8%;">Disc Amt</th>
+                            <th style="width: 6%;">Extra %</th>
+                            <th style="width: 9%;">Net Amount</th>
+                            <th style="width: 4%;" class="text-center">Action</th>
                         </tr>
                     </thead>
                     <tbody id="itemsBody">
                         <tr class="item-row">
                             <td>
-                                <select name="items[0][product_id]" class="form-select select2-dynamic product-select" required>
-                                    <option value="">Select Product</option>
-                                    @foreach($products as $p)
-                                        <option value="{{ $p->id }}" data-price="{{ $p->sale_price }}" data-stock="{{ $p->current_stock }}">
-                                            {{ $p->name }} (SKU: {{ $p->sku }}) — PKR {{ number_format($p->sale_price, 2) }}
-                                        </option>
+                                <select class="form-select category-filter">
+                                    <option value="">Category First</option>
+                                    @foreach($categories as $cat)
+                                        <option value="{{ $cat->id }}">{{ $cat->name }}</option>
                                     @endforeach
                                 </select>
                             </td>
                             <td>
-                                <span class="badge bg-secondary stock-badge">0.00</span>
+                                <select name="items[0][product_id]" class="form-select product-select" disabled required>
+                                    <option value="">-- Select Category --</option>
+                                </select>
+                                <div class="small text-muted mt-1 stock-info" style="font-size: 0.75rem;"><i class="fa-solid fa-boxes-stacked me-1"></i>Stock: <strong class="stock-badge text-success">0.00</strong></div>
+                            </td>
+                            <td class="text-center">
+                                <span class="badge bg-light text-dark border unit-badge">-</span>
                             </td>
                             <td>
-                                <input type="number" step="0.001" name="items[0][quantity]" class="form-control qty-input" value="1.000" min="0.001" required>
+                                <input type="number" step="0.001" name="items[0][unit_qty]" class="form-control unit-qty-input text-end" value="1.000" min="0.001" required>
                             </td>
                             <td>
-                                <input type="number" step="0.01" name="items[0][unit_price]" class="form-control price-input" value="0.00" min="0" required>
+                                <input type="number" step="0.001" name="items[0][sale_qty]" class="form-control qty-input text-end" value="1.000" min="0.001" required>
                             </td>
                             <td>
-                                <input type="text" class="form-control line-total bg-light" value="0.00" readonly>
+                                <input type="number" step="0.001" name="items[0][total_qty]" class="form-control total-qty-input bg-light text-end" value="1.000" readonly>
+                            </td>
+                            <td>
+                                <input type="number" step="0.01" name="items[0][unit_price]" class="form-control price-input text-end" value="0.00" min="0" required>
+                            </td>
+                            <td>
+                                <input type="text" name="items[0][gross_total]" class="form-control gross-total-input bg-light text-end" value="0.00" readonly>
+                            </td>
+                            <td>
+                                <input type="number" step="0.01" name="items[0][discount_percent]" class="form-control disc-pct-input text-end" value="0.00" min="0" max="100">
+                            </td>
+                            <td>
+                                <input type="text" name="items[0][discount_amount]" class="form-control disc-amt-input bg-light text-end" value="0.00" readonly>
+                            </td>
+                            <td>
+                                <input type="number" step="0.01" name="items[0][extra_discount_percent]" class="form-control extra-disc-pct-input text-end" value="0.00" min="0" max="100">
+                            </td>
+                            <td>
+                                <input type="text" name="items[0][subtotal]" class="form-control line-total bg-light fw-bold text-end" value="0.00" readonly>
                             </td>
                             <td class="text-center">
                                 <button type="button" class="btn btn-outline-danger btn-sm remove-row" disabled><i class="fa-solid fa-trash"></i></button>
@@ -114,16 +178,13 @@
                         </div>
 
                         <div class="mb-3">
-                            <label class="form-label font-weight-bold">Payment Type / Mode</label>
+                            <label class="form-label font-weight-bold">Payment Type / Mode <span class="text-danger">*</span></label>
                             <div class="btn-group w-100" role="group" id="paymentModeGroup">
                                 <input type="radio" class="btn-check" name="payment_mode_type" id="modeCash" value="cash" checked autocomplete="off">
-                                <label class="btn btn-outline-success" for="modeCash"><i class="fa-solid fa-money-bill-wave me-1"></i> Cash (Full)</label>
+                                <label class="btn btn-outline-success" for="modeCash"><i class="fa-solid fa-money-bill-wave me-1"></i> Cash (Full Payment)</label>
 
                                 <input type="radio" class="btn-check" name="payment_mode_type" id="modeCredit" value="credit" autocomplete="off">
                                 <label class="btn btn-outline-danger" for="modeCredit"><i class="fa-solid fa-handshake me-1"></i> Credit / Loan</label>
-
-                                <input type="radio" class="btn-check" name="payment_mode_type" id="modePartial" value="partial" autocomplete="off">
-                                <label class="btn btn-outline-primary" for="modePartial"><i class="fa-solid fa-calculator me-1"></i> Partial</label>
                             </div>
                         </div>
 
@@ -142,11 +203,16 @@
                 </div>
             </div>
 
-            <div class="d-flex justify-content-end gap-2">
-                <a href="{{ route('tenant.sales.index') }}" class="btn btn-secondary">Cancel</a>
-                <button type="submit" class="btn btn-success px-4 font-weight-bold fs-6">
-                    <i class="fa-solid fa-check-circle me-1"></i> Post Sales Invoice
-                </button>
+            <div class="d-flex flex-wrap justify-content-end gap-2 form-actions-bar mt-4 pt-3 border-top">
+                <div class="d-flex flex-wrap gap-2 btn-group-actions">
+                    <a href="{{ route('tenant.sales.index') }}" class="btn btn-secondary">Cancel</a>
+                    <button type="submit" name="action" value="save_and_close" class="btn btn-outline-success px-3 fw-bold fs-6">
+                        <i class="fa-solid fa-check me-1"></i> Save & Close
+                    </button>
+                    <button type="submit" name="action" value="save_and_new" class="btn btn-success px-4 fw-bold fs-6 shadow-sm">
+                        <i class="fa-solid fa-plus-circle me-1"></i> Save & New
+                    </button>
+                </div>
             </div>
         </form>
     </div>
@@ -155,16 +221,93 @@
 
 @section('scripts')
 <script>
+    $(document).ready(function() {
+        if ($(window).width() >= 992) {
+            $('body').addClass('sidebar-toggled');
+        }
+    });
+
+    const allProducts = {!! json_encode($products) !!};
     let itemIndex = 1;
+    let currentPaymentMode = $('input[name="payment_mode_type"]:checked').val() || 'cash';
+
+    function filterProductsByCategory(row) {
+        let catId = row.find('.category-filter').val();
+        let prodSelect = row.find('.product-select');
+
+        if (prodSelect.hasClass('select2-hidden-accessible')) {
+            prodSelect.select2('destroy');
+        }
+
+        if (!catId) {
+            prodSelect.html('<option value="">-- Select Category --</option>').prop('disabled', true).val('');
+            if (typeof initGlobalSelect2 === 'function') {
+                initGlobalSelect2(row);
+            }
+            row.find('.price-input').val('0.00');
+            row.find('.stock-badge').text('0.00');
+            row.find('.unit-badge').text('-');
+            row.find('.unit-qty-input').val('1.000');
+            calculateTotals();
+            return;
+        }
+
+        let filtered = allProducts.filter(p => p.category_id == catId);
+        if (filtered.length === 0) {
+            prodSelect.html('<option value="">No products in this category</option>').prop('disabled', true).val('');
+        } else {
+            let html = '<option value="">Select Product</option>';
+            filtered.forEach(p => {
+                let price = parseFloat(p.sale_price || 0).toFixed(2);
+                let stock = parseFloat(p.current_stock || 0).toFixed(2);
+                let unitName = p.unit_short_name || p.unit_name || 'Unit';
+                let unitQty = p.unit_qty || 1.000;
+                html += `<option value="${p.id}" data-price="${price}" data-stock="${stock}" data-unit="${unitName}" data-unitqty="${unitQty}">${p.name}</option>`;
+            });
+            prodSelect.html(html).prop('disabled', false).val('');
+        }
+
+        if (typeof initGlobalSelect2 === 'function') {
+            initGlobalSelect2(row);
+        }
+
+        row.find('.price-input').val('0.00');
+        row.find('.stock-badge').text('0.00');
+        row.find('.unit-badge').text('-');
+        row.find('.unit-qty-input').val('1.000');
+        calculateTotals();
+    }
+
+    $(document).on('change', '.category-filter', function() {
+        filterProductsByCategory($(this).closest('tr'));
+    });
 
     function calculateTotals() {
         let subtotal = 0;
         $('#itemsBody tr').each(function() {
-            let qty = parseFloat($(this).find('.qty-input').val()) || 0;
-            let price = parseFloat($(this).find('.price-input').val()) || 0;
-            let lineTotal = qty * price;
-            $(this).find('.line-total').val(lineTotal.toFixed(2));
-            subtotal += lineTotal;
+            let row = $(this);
+            let unitQty = parseFloat(row.find('.unit-qty-input').val()) || 1;
+            let saleQty = parseFloat(row.find('.qty-input').val()) || 0;
+            let totalQty = unitQty * saleQty;
+            row.find('.total-qty-input').val(totalQty.toFixed(3));
+
+            let price = parseFloat(row.find('.price-input').val()) || 0;
+            let grossTotal = totalQty * price;
+            row.find('.gross-total-input').val(grossTotal.toFixed(2));
+
+            let discPct = parseFloat(row.find('.disc-pct-input').val()) || 0;
+            let discAmt = grossTotal * (discPct / 100);
+            row.find('.disc-amt-input').val(discAmt.toFixed(2));
+
+            let subAfterDisc = grossTotal - discAmt;
+
+            let extraPct = parseFloat(row.find('.extra-disc-pct-input').val()) || 0;
+            let extraAmt = subAfterDisc * (extraPct / 100);
+
+            let lineNet = Math.max(0, subAfterDisc - extraAmt);
+            row.find('.line-total').val(lineNet.toFixed(2));
+
+            subtotal += lineNet;
         });
 
         let discount = parseFloat($('#discountInput').val()) || 0;
@@ -173,13 +316,16 @@
         let selectedMode = $('input[name="payment_mode_type"]:checked').val();
         if (selectedMode === 'cash') {
             $('#paidInput').val(net.toFixed(2)).prop('readonly', true);
-        } else if (selectedMode === 'credit') {
-            $('#paidInput').val('0.00').prop('readonly', true);
         } else {
             $('#paidInput').prop('readonly', false);
         }
 
         let paid = parseFloat($('#paidInput').val()) || 0;
+        if (selectedMode === 'credit' && paid > net) {
+            paid = net;
+            $('#paidInput').val(net.toFixed(2));
+        }
+
         let due = Math.max(0, net - paid);
 
         $('#lblSubtotal').text('PKR ' + subtotal.toFixed(2));
@@ -188,6 +334,11 @@
     }
 
     $(document).on('change', 'input[name="payment_mode_type"]', function() {
+        let newMode = $(this).val();
+        if (newMode === 'credit' && currentPaymentMode === 'cash') {
+            $('#paidInput').val('0.00');
+        }
+        currentPaymentMode = newMode;
         calculateTotals();
     });
 
@@ -195,13 +346,20 @@
         let option = $(this).find(':selected');
         let price = option.data('price') || 0;
         let stock = option.data('stock') || 0;
+        let unit = option.data('unit') || '-';
+        let unitQty = option.data('unitqty') || 1.000;
+
         let row = $(this).closest('tr');
         row.find('.price-input').val(price);
-        row.find('.stock-badge').text(parseFloat(stock).toFixed(2));
+        
+        let stockInPacks = (parseFloat(unitQty) > 0) ? (parseFloat(stock) / parseFloat(unitQty)) : parseFloat(stock);
+        row.find('.stock-badge').text(stockInPacks.toFixed(2) + ' ' + unit);
+        row.find('.unit-badge').text(unit);
+        row.find('.unit-qty-input').val(parseFloat(unitQty).toFixed(3));
         calculateTotals();
     });
 
-    $(document).on('input', '.qty-input, .price-input, #discountInput, #paidInput', function() {
+    $(document).on('input change', '.unit-qty-input, .qty-input, .price-input, .disc-pct-input, .extra-disc-pct-input, #discountInput, #paidInput', function() {
         calculateTotals();
     });
 
@@ -209,32 +367,64 @@
         let newRow = `
             <tr class="item-row">
                 <td>
-                    <select name="items[${itemIndex}][product_id]" class="form-select select2-dynamic product-select" required>
-                        <option value="">Select Product</option>
-                        @foreach($products as $p)
-                            <option value="{{ $p->id }}" data-price="{{ $p->sale_price }}" data-stock="{{ $p->current_stock }}">
-                                {{ $p->name }} (SKU: {{ $p->sku }}) — PKR {{ number_format($p->sale_price, 2) }}
-                            </option>
+                    <select class="form-select category-filter">
+                        <option value="">Category First</option>
+                        @foreach($categories as $cat)
+                            <option value="{{ $cat->id }}">{{ $cat->name }}</option>
                         @endforeach
                     </select>
                 </td>
-                <td><span class="badge bg-secondary stock-badge">0.00</span></td>
-                <td><input type="number" step="0.001" name="items[${itemIndex}][quantity]" class="form-control qty-input" value="1.000" min="0.001" required></td>
-                <td><input type="number" step="0.01" name="items[${itemIndex}][unit_price]" class="form-control price-input" value="0.00" min="0" required></td>
-                <td><input type="text" class="form-control line-total bg-light" value="0.00" readonly></td>
-                <td class="text-center"><button type="button" class="btn btn-outline-danger btn-sm remove-row"><i class="fa-solid fa-trash"></i></button></td>
+                <td>
+                    <select name="items[${itemIndex}][product_id]" class="form-select product-select" disabled required>
+                        <option value="">-- Select Category --</option>
+                    </select>
+                    <div class="small text-muted mt-1 stock-info" style="font-size: 0.75rem;"><i class="fa-solid fa-boxes-stacked me-1"></i>Stock: <strong class="stock-badge text-success">0.00</strong></div>
+                </td>
+                <td class="text-center">
+                    <span class="badge bg-light text-dark border unit-badge">-</span>
+                </td>
+                <td>
+                    <input type="number" step="0.001" name="items[${itemIndex}][unit_qty]" class="form-control unit-qty-input text-end" value="1.000" min="0.001" required>
+                </td>
+                <td>
+                    <input type="number" step="0.001" name="items[${itemIndex}][sale_qty]" class="form-control qty-input text-end" value="1.000" min="0.001" required>
+                </td>
+                <td>
+                    <input type="number" step="0.001" name="items[${itemIndex}][total_qty]" class="form-control total-qty-input bg-light text-end" value="1.000" readonly>
+                </td>
+                <td>
+                    <input type="number" step="0.01" name="items[${itemIndex}][unit_price]" class="form-control price-input text-end" value="0.00" min="0" required>
+                </td>
+                <td>
+                    <input type="text" name="items[${itemIndex}][gross_total]" class="form-control gross-total-input bg-light text-end" value="0.00" readonly>
+                </td>
+                <td>
+                    <input type="number" step="0.01" name="items[${itemIndex}][discount_percent]" class="form-control disc-pct-input text-end" value="0.00" min="0" max="100">
+                </td>
+                <td>
+                    <input type="text" name="items[${itemIndex}][discount_amount]" class="form-control disc-amt-input bg-light text-end" value="0.00" readonly>
+                </td>
+                <td>
+                    <input type="number" step="0.01" name="items[${itemIndex}][extra_discount_percent]" class="form-control extra-disc-pct-input text-end" value="0.00" min="0" max="100">
+                </td>
+                <td>
+                    <input type="text" name="items[${itemIndex}][subtotal]" class="form-control line-total bg-light fw-bold text-end" value="0.00" readonly>
+                </td>
+                <td class="text-center">
+                    <button type="button" class="btn btn-outline-danger btn-sm remove-row"><i class="fa-solid fa-trash"></i></button>
+                </td>
             </tr>
         `;
         $('#itemsBody').append(newRow);
-        $('.select2-dynamic').select2({ theme: 'bootstrap-5' });
         itemIndex++;
         updateRemoveButtons();
+        calculateTotals();
     });
 
     $(document).on('click', '.remove-row', function() {
         $(this).closest('tr').remove();
-        calculateTotals();
         updateRemoveButtons();
+        calculateTotals();
     });
 
     function updateRemoveButtons() {

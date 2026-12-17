@@ -22,7 +22,7 @@
             </div>
         @endif
 
-        <form action="{{ route('super-admin.tenants.store') }}" method="POST">
+        <form action="{{ route('super-admin.tenants.store') }}" method="POST" enctype="multipart/form-data">
             @csrf
             
             <h5 class="fw-bold text-danger border-bottom pb-2 mb-3">1. Organization Details</h5>
@@ -51,6 +51,15 @@
                         <option value="EUR">EUR — Euro</option>
                         <option value="AED">AED — UAE Dirham</option>
                     </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label font-weight-bold">STRN / NTN Tax Reg #</label>
+                    <input type="text" name="tax_number" class="form-control" placeholder="e.g. 1234567-8" value="{{ old('tax_number') }}">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label font-weight-bold">Organization Logo</label>
+                    <input type="file" name="logo" class="form-control" accept="image/*">
+                    <div class="form-text text-muted">Upload PNG, JPG, or SVG logo file (Max 2MB).</div>
                 </div>
                 <div class="col-md-12">
                     <label class="form-label">Business Address</label>

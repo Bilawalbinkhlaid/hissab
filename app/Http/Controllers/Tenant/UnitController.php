@@ -34,12 +34,20 @@ class UnitController extends Controller
             'tenant_id' => $tenantId,
             'name' => $request->name,
             'short_name' => $request->short_name,
-            'allow_decimal' => $request->has('allow_decimal'),
             'created_at' => now(),
             'updated_at' => now(),
         ]);
 
         AuditService::log('create', 'units', $id, null, ['name' => $request->name]);
+
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json(['success' => true, 'unit' => ['id' => $id, 'name' => $request->name, 'short_name' => $request->short_name]]);
+        }
+
+        if ($request->input('action') === 'save_and_new') {
+            return back()->with('success', "Unit '{$request->name}' created successfully! Ready to add another.")
+                ->with('open_modal', '#createUnitModal');
+        }
 
         return back()->with('success', 'Unit created successfully.');
     }
@@ -59,7 +67,6 @@ class UnitController extends Controller
             ->update([
                 'name' => $request->name,
                 'short_name' => $request->short_name,
-                'allow_decimal' => $request->has('allow_decimal'),
                 'updated_at' => now(),
             ]);
 

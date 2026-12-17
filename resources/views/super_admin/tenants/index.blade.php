@@ -35,10 +35,15 @@
                         <tr>
                             <td>#{{ $tenant->id }}</td>
                             <td>
-                                <strong>{{ $tenant->name }}</strong>
-                                @if($tenant->legal_name)
-                                    <div class="small text-muted">{{ $tenant->legal_name }}</div>
-                                @endif
+                                <div class="d-flex align-items-center gap-2">
+                                    <img src="{{ asset($tenant->logo ?: 'images/logo.png') }}" alt="Logo" class="rounded border p-1 bg-white" style="width: 36px; height: 36px; object-fit: contain;">
+                                    <div>
+                                        <strong>{{ $tenant->name }}</strong>
+                                        @if($tenant->legal_name)
+                                            <div class="small text-muted">{{ $tenant->legal_name }}</div>
+                                        @endif
+                                    </div>
+                                </div>
                             </td>
                             <td>{{ $tenant->email }}</td>
                             <td>{{ $tenant->phone }}</td>
@@ -51,12 +56,29 @@
                             </td>
                             <td>{{ \Carbon\Carbon::parse($tenant->created_at)->format('Y-m-d') }}</td>
                             <td class="text-end">
-                                <a href="{{ route('super-admin.tenants.show', $tenant->id) }}" class="btn btn-sm btn-outline-primary me-1">
-                                    <i class="fa-solid fa-eye"></i> View Details
-                                </a>
-                                <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#statusModal{{ $tenant->id }}">
-                                    <i class="fa-solid fa-cog"></i> Status
-                                </button>
+                                <div class="dropdown d-inline-block action-dropdown">
+                                    <button class="btn btn-light btn-sm rounded-circle p-0 btn-action-trigger" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                        <i class="fa-solid fa-ellipsis-vertical"></i>
+                                    </button>
+                                    <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">
+                                        <li>
+                                            <a class="dropdown-item py-2" href="{{ route('super-admin.tenants.show', $tenant->id) }}">
+                                                <i class="fa-solid fa-eye me-2 text-primary"></i> View Tenant Details
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a class="dropdown-item py-2" href="{{ route('super-admin.tenants.edit', $tenant->id) }}">
+                                                <i class="fa-solid fa-pen-to-square me-2 text-warning"></i> Edit Tenant Profile
+                                            </a>
+                                        </li>
+                                        <li><hr class="dropdown-divider my-1"></li>
+                                        <li>
+                                            <button type="button" class="dropdown-item py-2" data-bs-toggle="modal" data-bs-target="#statusModal{{ $tenant->id }}">
+                                                <i class="fa-solid fa-gear me-2 text-secondary"></i> Change Status
+                                            </button>
+                                        </li>
+                                    </ul>
+                                </div>
                             </td>
                         </tr>
 

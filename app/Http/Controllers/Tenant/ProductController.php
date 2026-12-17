@@ -87,6 +87,7 @@ class ProductController extends Controller
                 'category_id' => $request->category_id ?: null,
                 'brand_id' => $request->brand_id ?: null,
                 'unit_id' => $request->unit_id,
+                'unit_qty' => $request->unit_qty ?: 1.000,
                 'sku' => $request->sku,
                 'barcode' => $request->barcode ?: null,
                 'name' => $request->name,
@@ -101,12 +102,14 @@ class ProductController extends Controller
                 'updated_at' => now(),
             ]);
 
-            $openingStock = (float) ($request->opening_stock ?: 0.000);
+            $unitQty = (float) ($request->unit_qty ?: 1.000);
+            $openingStockInput = (float) ($request->opening_stock ?: 0.000);
+            $baseOpeningStock = $openingStockInput * $unitQty;
 
             // Setup stock in product_branch for all branches, assigning opening stock to target branch
             $branches = DB::table('branches')->where('tenant_id', $tenantId)->get();
             foreach ($branches as $b) {
-                $stock = ($b->id == $branchId) ? $openingStock : 0.000;
+                $stock = ($b->id == $branchId) ? $baseOpeningStock : 0.000;
 
                 DB::table('product_branch')->insert([
                     'tenant_id' => $tenantId,
@@ -119,7 +122,7 @@ class ProductController extends Controller
             }
 
             // Post stock transaction if opening stock > 0
-            if ($openingStock > 0 && $branchId) {
+            if ($baseOpeningStock > 0 && $branchId) {
                 DB::table('stock_transactions')->insert([
                     'tenant_id' => $tenantId,
                     'branch_id' => $branchId,
@@ -127,10 +130,10 @@ class ProductController extends Controller
                     'transaction_date' => date('Y-m-d'),
                     'reference_type' => 'opening_stock',
                     'reference_id' => $productId,
-                    'quantity_in' => $openingStock,
+                    'quantity_in' => $baseOpeningStock,
                     'quantity_out' => 0.000,
                     'unit_cost' => $request->purchase_price,
-                    'balance_after' => $openingStock,
+                    'balance_after' => $baseOpeningStock,
                     'notes' => 'Opening Stock Setup',
                     'created_by' => auth()->id(),
                     'created_at' => now(),
@@ -140,6 +143,11 @@ class ProductController extends Controller
             AuditService::log('create', 'products', $productId, null, ['sku' => $request->sku, 'name' => $request->name]);
 
             DB::commit();
+
+            if ($request->input('action') === 'save_and_new') {
+                return redirect()->route('tenant.products.create')->with('success', "Product '{$request->name}' registered successfully! Form is ready for a new product.");
+            }
+
             return redirect()->route('tenant.products.index')->with('success', 'Product registered successfully.');
 
         } catch (\Exception $e) {
@@ -180,5 +188,118 @@ class ProductController extends Controller
             ->get();
 
         return view('tenant.products.show', compact('product', 'branchStocks', 'stockHistory'));
+    }
+
+    public function update(Request $request, $id)
+    {
+        $tenantId = active_tenant_id();
+
+        $request->validate([
+            'sku' => 'required|string|max:100',
+            'name' => 'required|string|max:190',
+            'unit_id' => 'required|numeric',
+            'purchase_price' => 'required|numeric|min:0',
+            'sale_price' => 'required|numeric|min:0',
+        ]);
+
+        $exists = DB::table('products')
+            ->where('tenant_id', $tenantId)
+            ->where('sku', $request->sku)
+            ->where('id', '!=', $id)
+            ->exists();
+
+        if ($exists) {
+            return back()->withInput()->with('error', 'Product SKU already exists for another item.');
+        }
+
+        DB::transaction(function() use ($id, $tenantId, $request) {
+            DB::table('products')->where('id', $id)->where('tenant_id', $tenantId)->update([
+                'category_id' => $request->category_id ?: null,
+                'brand_id' => $request->brand_id ?: null,
+                'unit_id' => $request->unit_id,
+                'unit_qty' => $request->unit_qty ?: 1.000,
+                'sku' => $request->sku,
+                'barcode' => $request->barcode ?: null,
+                'name' => $request->name,
+                'purchase_price' => $request->purchase_price,
+                'sale_price' => $request->sale_price,
+                'reorder_level' => $request->reorder_level ?: 0.000,
+                'status' => $request->status ?? 'active',
+                'updated_at' => now(),
+            ]);
+
+            if ($request->has('opening_stock')) {
+                $unitQty = (float)($request->unit_qty ?: 1.000);
+                $openingStockInput = (float)($request->opening_stock ?: 0.000);
+                $baseOpeningStock = $openingStockInput * $unitQty;
+                $branchId = active_branch_id();
+                
+                if ($branchId) {
+                    $pb = DB::table('product_branch')->where('tenant_id', $tenantId)->where('branch_id', $branchId)->where('product_id', $id)->first();
+                    if ($pb) {
+                        DB::table('product_branch')->where('id', $pb->id)->update(['current_stock' => $baseOpeningStock, 'updated_at' => now()]);
+                    } else {
+                        DB::table('product_branch')->insert([
+                            'tenant_id' => $tenantId,
+                            'branch_id' => $branchId,
+                            'product_id' => $id,
+                            'current_stock' => $baseOpeningStock,
+                            'created_at' => now(),
+                            'updated_at' => now(),
+                        ]);
+                    }
+
+                    $st = DB::table('stock_transactions')->where('tenant_id', $tenantId)->where('branch_id', $branchId)->where('product_id', $id)->where('reference_type', 'opening_stock')->first();
+                    if ($st) {
+                        if ($baseOpeningStock > 0) {
+                            DB::table('stock_transactions')->where('id', $st->id)->update([
+                                'quantity_in' => $baseOpeningStock,
+                                'unit_cost' => $request->purchase_price,
+                                'balance_after' => $baseOpeningStock,
+                            ]);
+                        } else {
+                            DB::table('stock_transactions')->where('id', $st->id)->delete();
+                        }
+                    } elseif ($baseOpeningStock > 0) {
+                        DB::table('stock_transactions')->insert([
+                            'tenant_id' => $tenantId,
+                            'branch_id' => $branchId,
+                            'product_id' => $id,
+                            'transaction_date' => date('Y-m-d'),
+                            'reference_type' => 'opening_stock',
+                            'reference_id' => $id,
+                            'quantity_in' => $baseOpeningStock,
+                            'quantity_out' => 0.000,
+                            'unit_cost' => $request->purchase_price,
+                            'balance_after' => $baseOpeningStock,
+                            'notes' => 'Opening Stock Setup',
+                            'created_by' => auth()->id() ?: 1,
+                            'created_at' => now(),
+                        ]);
+                    }
+                }
+            }
+        });
+
+        AuditService::log('update', 'products', $id, null, ['sku' => $request->sku, 'name' => $request->name]);
+
+        return redirect()->route('tenant.products.index')->with('success', 'Product details updated successfully.');
+    }
+
+    public function destroy($id)
+    {
+        $tenantId = active_tenant_id();
+
+        try {
+            DB::transaction(function () use ($id, $tenantId) {
+                DB::table('product_branch')->where('product_id', $id)->where('tenant_id', $tenantId)->delete();
+                DB::table('stock_transactions')->where('product_id', $id)->where('tenant_id', $tenantId)->delete();
+                DB::table('products')->where('id', $id)->where('tenant_id', $tenantId)->delete();
+            });
+
+            return redirect()->route('tenant.products.index')->with('success', 'Product deleted from catalog.');
+        } catch (\Exception $e) {
+            return redirect()->back()->with('error', 'Cannot delete product: ' . $e->getMessage());
+        }
     }
 }

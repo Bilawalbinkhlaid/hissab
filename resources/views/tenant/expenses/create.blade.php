@@ -1,38 +1,32 @@
 @extends('layouts.app')
 
-@section('title', 'Record Expense — Hissab')
+@section('title', 'New Expense Voucher — Hissab')
 
 @section('content')
 <div class="mb-4">
     <a href="{{ route('tenant.expenses.index') }}" class="btn btn-outline-secondary btn-sm mb-2">
-        <i class="fa-solid fa-arrow-left me-1"></i> Back to Expenses List
+        <i class="fa-solid fa-arrow-left me-1"></i> Back to Expenses
     </a>
-    <h3 class="fw-bold m-0">Record Operating Expense</h3>
+    <h3 class="fw-bold m-0">Record Operating Expense Voucher</h3>
+    <p class="text-muted small">Record single or multiple expense head line items under one voucher number</p>
 </div>
 
-<div class="card shadow-sm border-0 col-md-8 mx-auto">
-    <div class="card-body p-4">
-        <form action="{{ route('tenant.expenses.store') }}" method="POST">
-            @csrf
+<form action="{{ route('tenant.expenses.store') }}" method="POST" id="voucherForm">
+    @csrf
 
-            <div class="mb-3">
-                <label class="form-label font-weight-bold">Select Expense Head / Category <span class="text-danger">*</span></label>
-                <select name="expense_head_id" class="form-select select2" required>
-                    <option value="">Select Expense Head</option>
-                    @foreach($expenseHeads as $head)
-                        <option value="{{ $head->id }}">{{ $head->name }}</option>
-                    @endforeach
-                </select>
-            </div>
-
-            <div class="row g-3 mb-3">
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-header bg-light py-3">
+            <h5 class="fw-bold m-0 text-dark"><i class="fa-solid fa-receipt me-2 text-warning"></i>Voucher Header Info</h5>
+        </div>
+        <div class="card-body p-4">
+            <div class="row g-3">
                 <div class="col-md-6">
-                    <label class="form-label font-weight-bold">Payment Account <span class="text-danger">*</span></label>
+                    <label class="form-label font-weight-bold">Payment Cash / Bank Account <span class="text-danger">*</span></label>
                     <select name="account_id" class="form-select select2" required>
                         <option value="">Select Account</option>
                         @foreach($accounts as $acc)
                             <option value="{{ $acc->id }}">
-                                {{ $acc->account_name }} ({{ ucfirst($acc->account_type) }}) — Balance: PKR {{ number_format($acc->current_balance, 2) }}
+                                {{ $acc->account_name }} ({{ strtoupper($acc->account_type) }}) — Balance: PKR {{ number_format($acc->current_balance, 2) }}
                             </option>
                         @endforeach
                     </select>
@@ -41,28 +35,157 @@
                     <label class="form-label font-weight-bold">Expense Date <span class="text-danger">*</span></label>
                     <input type="date" name="expense_date" class="form-control" value="{{ date('Y-m-d') }}" required>
                 </div>
-            </div>
-
-            <div class="mb-3">
-                <label class="form-label font-weight-bold">Expense Amount (PKR) <span class="text-danger">*</span></label>
-                <div class="input-group">
-                    <span class="input-group-text">PKR</span>
-                    <input type="number" step="0.01" name="amount" class="form-control fs-5 fw-bold text-danger" placeholder="0.00" min="0.01" required>
+                <div class="col-12">
+                    <label class="form-label font-weight-bold">Voucher General Description / Notes</label>
+                    <input type="text" name="description" class="form-control" placeholder="Overall expense remarks (optional)">
                 </div>
             </div>
-
-            <div class="mb-4">
-                <label class="form-label font-weight-bold">Description / Particulars</label>
-                <textarea name="description" class="form-control" rows="3" placeholder="e.g. Paid September electricity bill for main office"></textarea>
-            </div>
-
-            <div class="d-flex justify-content-end gap-2">
-                <a href="{{ route('tenant.expenses.index') }}" class="btn btn-secondary">Cancel</a>
-                <button type="submit" class="btn btn-primary px-4 fw-bold">
-                    <i class="fa-solid fa-check-circle me-1"></i> Post Expense Voucher
-                </button>
-            </div>
-        </form>
+        </div>
     </div>
-</div>
+
+    <!-- Line Items Section -->
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-header bg-light py-3 d-flex justify-content-between align-items-center">
+            <h5 class="fw-bold m-0 text-dark"><i class="fa-solid fa-list-check me-2 text-primary"></i>Expense Line Items</h5>
+            <button type="button" class="btn btn-primary btn-sm fw-bold" id="addRowBtn">
+                <i class="fa-solid fa-plus-circle me-1"></i> Add New Row
+            </button>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-bordered align-middle m-0" id="voucherItemsTable">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width: 50px;" class="text-center">#</th>
+                            <th style="width: 40%;">Expense Category / Head <span class="text-danger">*</span></th>
+                            <th>Particulars / Line Description</th>
+                            <th style="width: 200px;" class="text-end">Amount (PKR) <span class="text-danger">*</span></th>
+                            <th style="width: 60px;" class="text-center">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr class="voucher-row">
+                            <td class="text-center row-number">1</td>
+                            <td>
+                                <select name="items[0][expense_head_id]" class="form-select select2" required>
+                                    <option value="">Select Expense Head</option>
+                                    @foreach($expenseHeads as $eh)
+                                        <option value="{{ $eh->id }}">{{ $eh->name }}</option>
+                                    @endforeach
+                                </select>
+                            </td>
+                            <td>
+                                <input type="text" name="items[0][description]" class="form-control form-control-sm" placeholder="Line item particulars">
+                            </td>
+                            <td>
+                                <input type="number" step="0.01" name="items[0][amount]" class="form-control form-control-sm text-end fw-bold text-danger row-amount" placeholder="0.00" min="0.01" required>
+                            </td>
+                            <td class="text-center">
+                                <button type="button" class="btn btn-outline-danger btn-sm remove-row" title="Remove Row">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    </tbody>
+                    <tfoot class="table-light">
+                        <tr>
+                            <td colspan="3" class="text-end fw-bold fs-6">Grand Total Amount:</td>
+                            <td class="text-end fw-bold fs-5 text-danger" id="grandTotalText">PKR 0.00</td>
+                            <td></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+        <div class="card-footer bg-white p-3 d-flex justify-content-end gap-2">
+            <a href="{{ route('tenant.expenses.index') }}" class="btn btn-secondary">Cancel</a>
+            <button type="submit" name="action" value="save_and_close" class="btn btn-outline-warning text-dark px-3 fw-bold">
+                <i class="fa-solid fa-check me-1"></i> Save & Close
+            </button>
+            <button type="submit" name="action" value="save_and_new" class="btn btn-warning text-dark px-4 fw-bold">
+                <i class="fa-solid fa-plus-circle me-1"></i> Save & New
+            </button>
+        </div>
+    </div>
+</form>
+@endsection
+
+@section('scripts')
+<script>
+    let rowIndex = 1;
+
+    function initRowSelect2($container) {
+        $container.find('.select2').select2({
+            theme: 'bootstrap-5',
+            width: '100%'
+        });
+    }
+
+    function updateRowNumbers() {
+        $('#voucherItemsTable tbody tr.voucher-row').each(function(index) {
+            $(this).find('.row-number').text(index + 1);
+        });
+    }
+
+    function calculateTotal() {
+        let grandTotal = 0;
+        $('.row-amount').each(function() {
+            let val = parseFloat($(this).val()) || 0;
+            grandTotal += val;
+        });
+        $('#grandTotalText').text('PKR ' + grandTotal.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}));
+    }
+
+    $(document).ready(function() {
+        initRowSelect2($(document));
+
+        $('#addRowBtn').click(function() {
+            let rowHtml = `
+            <tr class="voucher-row">
+                <td class="text-center row-number"></td>
+                <td>
+                    <select name="items[${rowIndex}][expense_head_id]" class="form-select select2" required>
+                        <option value="">Select Expense Head</option>
+                        @foreach($expenseHeads as $eh)
+                            <option value="{{ $eh->id }}">{{ $eh->name }}</option>
+                        @endforeach
+                    </select>
+                </td>
+                <td>
+                    <input type="text" name="items[${rowIndex}][description]" class="form-control form-control-sm" placeholder="Line item particulars">
+                </td>
+                <td>
+                    <input type="number" step="0.01" name="items[${rowIndex}][amount]" class="form-control form-control-sm text-end fw-bold text-danger row-amount" placeholder="0.00" min="0.01" required>
+                </td>
+                <td class="text-center">
+                    <button type="button" class="btn btn-outline-danger btn-sm remove-row" title="Remove Row">
+                        <i class="fa-solid fa-trash"></i>
+                    </button>
+                </td>
+            </tr>
+            `;
+
+            let $newRow = $(rowHtml);
+            $('#voucherItemsTable tbody').append($newRow);
+            initRowSelect2($newRow);
+            rowIndex++;
+            updateRowNumbers();
+            calculateTotal();
+        });
+
+        $(document).on('click', '.remove-row', function() {
+            if ($('#voucherItemsTable tbody tr.voucher-row').length > 1) {
+                $(this).closest('tr.voucher-row').remove();
+                updateRowNumbers();
+                calculateTotal();
+            } else {
+                alert('At least one expense line item is required.');
+            }
+        });
+
+        $(document).on('input keyup change', '.row-amount', function() {
+            calculateTotal();
+        });
+    });
+</script>
 @endsection

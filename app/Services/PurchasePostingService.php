@@ -12,25 +12,39 @@ class PurchasePostingService
     /**
      * Post a complete purchase atomically across inventory, vendor ledger, accounts, and double-entry accounting.
      */
-    public static function postPurchase(array $purchaseData, array $lineItems)
+    public static function postPurchase(array $purchaseData, array $lineItems, ?int $existingId = null, ?string $existingPurchaseNo = null)
     {
         $tenantId = $purchaseData['tenant_id'] ?? active_tenant_id();
         $branchId = $purchaseData['branch_id'] ?? active_branch_id();
 
-        return DB::transaction(function () use ($tenantId, $branchId, $purchaseData, $lineItems) {
+        return DB::transaction(function () use ($tenantId, $branchId, $purchaseData, $lineItems, $existingId, $existingPurchaseNo) {
             // 1. Generate Purchase Number
-            $purchaseNo = DocumentSequenceService::generateNextNumber($tenantId, 'purchase', $branchId);
+            $purchaseNo = $existingPurchaseNo ?? $purchaseData['purchase_no'] ?? null;
+            if (!$purchaseNo) {
+                $purchaseNo = DocumentSequenceService::generateNextNumber($tenantId, 'purchase', $branchId);
+            }
 
             $subtotal = 0.00;
             $totalTax = 0.00;
             $totalDiscount = (float)($purchaseData['discount_amount'] ?? 0.00);
 
             foreach ($lineItems as $item) {
-                $lineSubtotal = (float)$item['quantity'] * (float)$item['unit_cost'];
-                $lineDiscount = (float)($item['discount'] ?? 0.00);
-                $lineTax = (float)($item['tax'] ?? 0.00);
-                $subtotal += ($lineSubtotal - $lineDiscount);
-                $totalTax += $lineTax;
+                $unitQty = (float)($item['unit_qty'] ?? 1.000);
+                $purchaseQty = (float)($item['purchase_qty'] ?? ($item['quantity'] ?? 1.000));
+                $totalQty = (float)($item['total_qty'] ?? ($purchaseQty * $unitQty));
+                $unitCost = (float)($item['unit_cost'] ?? 0.00);
+                $grossTotal = (float)($item['gross_total'] ?? ($totalQty * $unitCost));
+
+                $discPct = (float)($item['discount_percent'] ?? 0.00);
+                $discAmt = (float)($item['discount_amount'] ?? ($grossTotal * ($discPct / 100)));
+                $subAfterDisc = $grossTotal - $discAmt;
+
+                $extraPct = (float)($item['extra_discount_percent'] ?? 0.00);
+                $extraAmt = (float)($item['extra_discount_amount'] ?? ($subAfterDisc * ($extraPct / 100)));
+
+                $lineNet = max(0, $subAfterDisc - $extraAmt);
+                $subtotal += $lineNet;
+                $totalTax += (float)($item['tax'] ?? 0.00);
             }
 
             $netAmount = max(0, $subtotal - $totalDiscount + $totalTax);
@@ -45,8 +59,8 @@ class PurchasePostingService
                 $paymentStatus = 'partial';
             }
 
-            // 2. Insert Purchase Header
-            $purchaseId = DB::table('purchases')->insertGetId([
+            // 2. Insert or Update Purchase Header
+            $insertData = [
                 'tenant_id' => $tenantId,
                 'branch_id' => $branchId,
                 'purchase_no' => $purchaseNo,
@@ -63,22 +77,47 @@ class PurchasePostingService
                 'status' => 'posted',
                 'notes' => $purchaseData['notes'] ?? null,
                 'created_by' => auth()->id() ?: 1,
-                'created_at' => now(),
                 'updated_at' => now(),
-            ]);
+            ];
+
+            if ($existingId) {
+                $purchaseId = $existingId;
+                DB::table('purchases')->where('id', $existingId)->update($insertData);
+            } else {
+                $insertData['created_at'] = now();
+                $purchaseId = DB::table('purchases')->insertGetId($insertData);
+            }
 
             // 3. Insert Purchase Items & Increase Stock
             foreach ($lineItems as $item) {
-                $unitCost = (float)$item['unit_cost'];
-                $qty = (float)$item['quantity'];
-                $itemSubtotal = ($qty * $unitCost) - (float)($item['discount'] ?? 0.00) + (float)($item['tax'] ?? 0.00);
+                $unitQty = (float)($item['unit_qty'] ?? 1.000);
+                $purchaseQty = (float)($item['purchase_qty'] ?? ($item['quantity'] ?? 1.000));
+                $totalQty = (float)($item['total_qty'] ?? ($purchaseQty * $unitQty));
+                $unitCost = (float)($item['unit_cost'] ?? 0.00);
+                $grossTotal = (float)($item['gross_total'] ?? ($totalQty * $unitCost));
+
+                $discPct = (float)($item['discount_percent'] ?? 0.00);
+                $discAmt = (float)($item['discount_amount'] ?? ($grossTotal * ($discPct / 100)));
+                $subAfterDisc = $grossTotal - $discAmt;
+
+                $extraPct = (float)($item['extra_discount_percent'] ?? 0.00);
+                $extraAmt = (float)($item['extra_discount_amount'] ?? ($subAfterDisc * ($extraPct / 100)));
+
+                $itemSubtotal = max(0, $subAfterDisc - $extraAmt);
 
                 DB::table('purchase_items')->insert([
                     'purchase_id' => $purchaseId,
                     'product_id' => $item['product_id'],
-                    'quantity' => $qty,
+                    'unit_qty' => $unitQty,
+                    'purchase_qty' => $purchaseQty,
+                    'total_qty' => $totalQty,
+                    'quantity' => $totalQty,
                     'unit_cost' => $unitCost,
-                    'discount_amount' => $item['discount'] ?? 0.00,
+                    'gross_total' => $grossTotal,
+                    'discount_percent' => $discPct,
+                    'discount_amount' => $discAmt,
+                    'extra_discount_percent' => $extraPct,
+                    'extra_discount_amount' => $extraAmt,
                     'tax_amount' => $item['tax'] ?? 0.00,
                     'subtotal' => $itemSubtotal,
                 ]);
@@ -94,7 +133,7 @@ class PurchasePostingService
                     $tenantId,
                     $branchId,
                     $item['product_id'],
-                    $qty,
+                    $totalQty,
                     0.000,
                     $unitCost,
                     'purchase',
@@ -210,7 +249,17 @@ class PurchasePostingService
                 ]);
             }
 
-            AuditService::log('create', 'purchases', $purchaseId, null, ['purchase_no' => $purchaseNo, 'net_amount' => $netAmount]);
+            $newAudit = [
+                'purchase_no' => $purchaseNo,
+                'net_amount' => $netAmount,
+                'item_count' => count($lineItems)
+            ];
+
+            if ($existingId) {
+                AuditService::log('update', 'purchases', $purchaseId, $purchaseData['old_audit_values'] ?? null, $newAudit);
+            } else {
+                AuditService::log('create', 'purchases', $purchaseId, null, $newAudit);
+            }
 
             return $purchaseId;
         });
@@ -219,7 +268,7 @@ class PurchasePostingService
     /**
      * Post a purchase return atomically across inventory, vendor ledger, and financial transactions.
      */
-    public static function postPurchaseReturn(array $returnData, array $lineItems)
+    public static function postPurchaseReturn(array $returnData, array $lineItems, ?int $existingId = null, ?string $existingReturnNo = null)
     {
         $tenantId = $returnData['tenant_id'] ?? active_tenant_id();
         $branchId = $returnData['branch_id'] ?? active_branch_id();
@@ -233,41 +282,110 @@ class PurchasePostingService
             }
         }
 
-        return DB::transaction(function () use ($tenantId, $branchId, $returnData, $lineItems) {
-            $returnNo = DocumentSequenceService::generateNextNumber($tenantId, 'purchase_return', $branchId);
+        return DB::transaction(function () use ($tenantId, $branchId, $returnData, $lineItems, $existingId, $existingReturnNo) {
+            $returnNo = $existingReturnNo ?? $returnData['return_no'] ?? null;
+            if (!$returnNo) {
+                $returnNo = DocumentSequenceService::generateNextNumber($tenantId, 'purchase_return', $branchId);
+            }
 
             $netAmount = 0.00;
             foreach ($lineItems as $item) {
-                $netAmount += ((float)$item['quantity'] * (float)$item['unit_cost']);
+                $unitQty = (float)($item['unit_qty'] ?? 1.000);
+                $returnQty = (float)($item['return_qty'] ?? ($item['quantity'] ?? 1.000));
+                $totalQty = (float)($item['total_qty'] ?? ($returnQty * $unitQty));
+                $unitCost = (float)($item['unit_cost'] ?? 0.00);
+                $grossTotal = (float)($item['gross_total'] ?? ($totalQty * $unitCost));
+
+                $discPct = (float)($item['discount_percent'] ?? 0.00);
+                $discAmt = (float)($item['discount_amount'] ?? ($grossTotal * ($discPct / 100)));
+                $subAfterDisc = $grossTotal - $discAmt;
+
+                $extraPct = (float)($item['extra_discount_percent'] ?? 0.00);
+                $extraAmt = (float)($item['extra_discount_amount'] ?? ($subAfterDisc * ($extraPct / 100)));
+
+                $itemSubtotal = isset($item['subtotal']) && (float)$item['subtotal'] > 0 
+                    ? (float)$item['subtotal'] 
+                    : max(0, $subAfterDisc - $extraAmt);
+
+                $netAmount += $itemSubtotal;
             }
 
-            // 1. Insert Purchase Return Header
-            $returnId = DB::table('purchase_returns')->insertGetId([
+            // Determine account and refund amount
+            $accountId = !empty($returnData['account_id']) ? $returnData['account_id'] : null;
+            $refundedAmount = ($accountId && isset($returnData['refunded_amount']) && $returnData['refunded_amount'] !== '' && (float)$returnData['refunded_amount'] > 0) 
+                ? (float)$returnData['refunded_amount'] 
+                : 0.00;
+
+            if (!empty($returnData['purchase_id'])) {
+                $purchase = DB::table('purchases')->where('id', $returnData['purchase_id'])->first();
+                if ($purchase) {
+                    $prevCashRefunds = (float) DB::table('purchase_returns')
+                        ->where('purchase_id', $purchase->id)
+                        ->sum('refunded_amount');
+
+                    $remainingPaid = max(0, (float)$purchase->paid_amount - $prevCashRefunds);
+                    $remainingDue = max(0, (float)$purchase->due_amount);
+
+                    $maxRefundable = max(0, min($netAmount - $remainingDue, $remainingPaid));
+                    $refundedAmount = min($refundedAmount, $maxRefundable);
+                }
+            }
+
+            // 1. Insert or Update Purchase Return Header
+            $insertData = [
                 'tenant_id' => $tenantId,
                 'branch_id' => $branchId,
                 'return_no' => $returnNo,
                 'purchase_id' => $returnData['purchase_id'] ?? null,
                 'vendor_id' => $returnData['vendor_id'],
+                'account_id' => $accountId,
                 'return_date' => $returnData['return_date'] ?? date('Y-m-d'),
                 'net_amount' => $netAmount,
+                'refunded_amount' => $refundedAmount,
                 'status' => 'posted',
                 'reason' => $returnData['reason'] ?? 'Vendor Return',
                 'created_by' => auth()->id() ?: 1,
-                'created_at' => now(),
                 'updated_at' => now(),
-            ]);
+            ];
+
+            if ($existingId) {
+                $returnId = $existingId;
+                DB::table('purchase_returns')->where('id', $existingId)->update($insertData);
+            } else {
+                $insertData['created_at'] = now();
+                $returnId = DB::table('purchase_returns')->insertGetId($insertData);
+            }
 
             // 2. Insert Items & Deduct Stock
             foreach ($lineItems as $item) {
-                $unitCost = (float)$item['unit_cost'];
-                $qty = (float)$item['quantity'];
-                $itemSubtotal = $qty * $unitCost;
+                $unitQty = (float)($item['unit_qty'] ?? 1.000);
+                $returnQty = (float)($item['return_qty'] ?? ($item['quantity'] ?? 1.000));
+                $totalQty = (float)($item['total_qty'] ?? ($returnQty * $unitQty));
+                $unitCost = (float)($item['unit_cost'] ?? 0.00);
+                $grossTotal = (float)($item['gross_total'] ?? ($totalQty * $unitCost));
+
+                $discPct = (float)($item['discount_percent'] ?? 0.00);
+                $discAmt = (float)($item['discount_amount'] ?? ($grossTotal * ($discPct / 100)));
+                $subAfterDisc = $grossTotal - $discAmt;
+
+                $extraPct = (float)($item['extra_discount_percent'] ?? 0.00);
+                $extraAmt = (float)($item['extra_discount_amount'] ?? ($subAfterDisc * ($extraPct / 100)));
+
+                $itemSubtotal = max(0, $subAfterDisc - $extraAmt);
 
                 DB::table('purchase_return_items')->insert([
                     'purchase_return_id' => $returnId,
                     'product_id' => $item['product_id'],
-                    'quantity' => $qty,
+                    'unit_qty' => $unitQty,
+                    'return_qty' => $returnQty,
+                    'total_qty' => $totalQty,
+                    'quantity' => $totalQty,
                     'unit_cost' => $unitCost,
+                    'gross_total' => $grossTotal,
+                    'discount_percent' => $discPct,
+                    'discount_amount' => $discAmt,
+                    'extra_discount_percent' => $extraPct,
+                    'extra_discount_amount' => $extraAmt,
                     'subtotal' => $itemSubtotal,
                 ]);
 
@@ -277,7 +395,7 @@ class PurchasePostingService
                     $branchId,
                     $item['product_id'],
                     0.000,
-                    $qty,
+                    $totalQty,
                     $unitCost,
                     'purchase_return',
                     $returnId,
@@ -285,14 +403,15 @@ class PurchasePostingService
                 );
             }
 
-            // 3. Vendor Ledger Posting (Debit reduces vendor debt)
+            // 3. Vendor Ledger Posting
             $prevBalance = (float) DB::table('vendor_ledger')
                 ->where('tenant_id', $tenantId)
                 ->where('vendor_id', $returnData['vendor_id'])
                 ->orderBy('id', 'desc')
                 ->value('running_balance') ?: 0.00;
 
-            $newBalance = $prevBalance - $netAmount;
+            // Return Debit (reduces vendor payable)
+            $balanceAfterReturn = $prevBalance - $netAmount;
             DB::table('vendor_ledger')->insert([
                 'tenant_id' => $tenantId,
                 'branch_id' => $branchId,
@@ -304,11 +423,35 @@ class PurchasePostingService
                 'description' => "Purchase Return #{$returnNo}",
                 'debit' => $netAmount,
                 'credit' => 0.00,
-                'running_balance' => $newBalance,
+                'running_balance' => $balanceAfterReturn,
                 'created_at' => now(),
             ]);
 
+            // If cash received from supplier, post cash receipt credit to vendor ledger & increment cash account balance
+            if ($refundedAmount > 0) {
+                $finalBalance = $balanceAfterReturn + $refundedAmount;
+                DB::table('vendor_ledger')->insert([
+                    'tenant_id' => $tenantId,
+                    'branch_id' => $branchId,
+                    'vendor_id' => $returnData['vendor_id'],
+                    'entry_date' => $returnData['return_date'] ?? date('Y-m-d'),
+                    'reference_type' => 'cash_receipt',
+                    'reference_id' => $returnId,
+                    'reference_no' => $returnNo,
+                    'description' => "Cash Received for Return #{$returnNo}",
+                    'debit' => 0.00,
+                    'credit' => $refundedAmount,
+                    'running_balance' => $finalBalance,
+                    'created_at' => now(),
+                ]);
+
+                if ($accountId) {
+                    DB::table('accounts')->where('id', $accountId)->where('tenant_id', $tenantId)->increment('current_balance', $refundedAmount);
+                }
+            }
+
             // 4. Double-Entry Financial Posting
+            // Credit Inventory / Purchase Return
             DB::table('financial_transactions')->insert([
                 'tenant_id' => $tenantId,
                 'branch_id' => $branchId,
@@ -325,7 +468,37 @@ class PurchasePostingService
                 'created_at' => now(),
             ]);
 
-            AuditService::log('create', 'purchase_returns', $returnId, null, ['return_no' => $returnNo, 'net_amount' => $netAmount]);
+            // Debit Cash/Bank for Cash Received
+            if ($refundedAmount > 0 && $accountId) {
+                DB::table('financial_transactions')->insert([
+                    'tenant_id' => $tenantId,
+                    'branch_id' => $branchId,
+                    'voucher_no' => $returnNo,
+                    'transaction_date' => $returnData['return_date'] ?? date('Y-m-d'),
+                    'reference_type' => 'purchase_return',
+                    'reference_id' => $returnId,
+                    'account_id' => $accountId,
+                    'party_type' => 'vendor',
+                    'party_id' => $returnData['vendor_id'],
+                    'debit' => $refundedAmount,
+                    'credit' => 0.00,
+                    'description' => "Cash Received for Purchase Return #{$returnNo}",
+                    'created_by' => auth()->id() ?: 1,
+                    'created_at' => now(),
+                ]);
+            }
+
+            $newAudit = [
+                'return_no' => $returnNo,
+                'net_amount' => $netAmount,
+                'item_count' => count($lineItems)
+            ];
+
+            if ($existingId) {
+                AuditService::log('update', 'purchase_returns', $returnId, $returnData['old_audit_values'] ?? null, $newAudit);
+            } else {
+                AuditService::log('create', 'purchase_returns', $returnId, null, $newAudit);
+            }
 
             return $returnId;
         });

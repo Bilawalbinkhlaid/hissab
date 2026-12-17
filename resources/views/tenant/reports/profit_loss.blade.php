@@ -43,14 +43,15 @@
     </div>
 </div>
 
-<div class="card shadow-sm border-0 col-md-10 mx-auto">
-    <div class="card-body p-4">
+<div class="card shadow-sm border-0 col-12 col-lg-10 mx-auto">
+    <div class="card-body p-3 p-md-4">
         <div class="text-center mb-4 border-bottom pb-3">
             <h4 class="fw-bold text-uppercase text-primary m-0">Income Statement</h4>
             <div class="text-muted">For the period {{ date('d M Y', strtotime($fromDate)) }} to {{ date('d M Y', strtotime($toDate)) }}</div>
         </div>
 
-        <table class="table align-middle fs-6">
+        <div class="table-responsive">
+            <table class="table align-middle fs-6">
             <tbody>
                 <!-- 1. Revenue -->
                 <tr class="table-light">
@@ -112,6 +113,7 @@
                 </tr>
             </tbody>
         </table>
+        </div>
     </div>
 </div>
 @endsection

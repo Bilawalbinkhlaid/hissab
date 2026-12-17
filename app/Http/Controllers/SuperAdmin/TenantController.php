@@ -5,6 +5,7 @@ namespace App\Http\Controllers\SuperAdmin;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use App\Services\TenantService;
 use App\Services\AuditService;
 
@@ -38,7 +39,16 @@ class TenantController extends Controller
             'owner_name' => 'required|string|max:150',
             'owner_email' => 'required|email|unique:users,email',
             'owner_password' => 'required|string|min:6',
+            'logo' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg,webp|max:2048',
         ]);
+
+        $logoPath = 'images/logo.png';
+        if ($request->hasFile('logo')) {
+            $file = $request->file('logo');
+            $filename = 'logo_' . time() . '_' . Str::random(6) . '.' . $file->getClientOriginalExtension();
+            $file->move(public_path('images/logos'), $filename);
+            $logoPath = 'images/logos/' . $filename;
+        }
 
         $tenantData = [
             'name' => $request->tenant_name,
@@ -46,6 +56,8 @@ class TenantController extends Controller
             'email' => $request->tenant_email,
             'phone' => $request->tenant_phone,
             'address' => $request->address,
+            'tax_number' => $request->tax_number,
+            'logo' => $logoPath,
             'currency' => $request->currency,
             'date_format' => $request->date_format ?? 'Y-m-d',
         ];
@@ -80,6 +92,56 @@ class TenantController extends Controller
         ];
 
         return view('super_admin.tenants.show', compact('tenant', 'branches', 'users', 'settings', 'stats'));
+    }
+
+    public function edit($id)
+    {
+        $tenant = DB::table('tenants')->where('id', $id)->first();
+        if (!$tenant) abort(404);
+
+        return view('super_admin.tenants.edit', compact('tenant'));
+    }
+
+    public function update(Request $request, $id)
+    {
+        $tenant = DB::table('tenants')->where('id', $id)->first();
+        if (!$tenant) abort(404);
+
+        $request->validate([
+            'name' => 'required|string|max:150',
+            'email' => 'required|email|max:150',
+            'phone' => 'required|string|max:50',
+            'currency' => 'required|string|max:10',
+            'status' => 'required|in:active,suspended,inactive',
+            'logo' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg,webp|max:2048',
+        ]);
+
+        $updateData = [
+            'name' => $request->name,
+            'legal_name' => $request->legal_name,
+            'email' => $request->email,
+            'phone' => $request->phone,
+            'tax_number' => $request->tax_number,
+            'website' => $request->website,
+            'address' => $request->address,
+            'currency' => $request->currency,
+            'date_format' => $request->date_format ?? 'Y-m-d',
+            'status' => $request->status,
+            'updated_at' => now(),
+        ];
+
+        if ($request->hasFile('logo')) {
+            $file = $request->file('logo');
+            $filename = 'logo_' . time() . '_' . Str::random(6) . '.' . $file->getClientOriginalExtension();
+            $file->move(public_path('images/logos'), $filename);
+            $updateData['logo'] = 'images/logos/' . $filename;
+        }
+
+        DB::table('tenants')->where('id', $id)->update($updateData);
+
+        AuditService::log('update', 'tenants', $id, null, ['name' => $request->name, 'status' => $request->status]);
+
+        return redirect()->route('super-admin.tenants.index')->with('success', 'Tenant details updated successfully.');
     }
 
     public function updateStatus(Request $request, $id)

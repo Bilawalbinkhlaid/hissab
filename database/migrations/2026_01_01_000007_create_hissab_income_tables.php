@@ -35,9 +35,10 @@ class CreateHissabIncomeTables extends Migration
             $table->timestamps();
         });
 
-        // 3. Modify reference_type in financial_transactions to varchar(50) to allow all voucher reference types
+        // 3. Modify reference_type and party_type in financial_transactions to varchar(50) to allow all voucher reference & party types
         try {
             DB::statement("ALTER TABLE financial_transactions MODIFY COLUMN reference_type VARCHAR(50) NOT NULL");
+            DB::statement("ALTER TABLE financial_transactions MODIFY COLUMN party_type VARCHAR(50) NOT NULL DEFAULT 'none'");
         } catch (\Exception $e) {
             // Log fallback
         }

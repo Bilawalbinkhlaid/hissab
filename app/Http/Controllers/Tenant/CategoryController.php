@@ -51,6 +51,15 @@ class CategoryController extends Controller
 
         AuditService::log('create', 'categories', $id, null, ['name' => $request->name]);
 
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json(['success' => true, 'category' => ['id' => $id, 'name' => $request->name]]);
+        }
+
+        if ($request->input('action') === 'save_and_new') {
+            return back()->with('success', "Category '{$request->name}' created successfully! Ready to add another.")
+                ->with('open_modal', '#createCategoryModal');
+        }
+
         return back()->with('success', 'Category created successfully.');
     }
 

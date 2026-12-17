@@ -41,7 +41,7 @@
                             <i class="fa-solid fa-pen-to-square me-1"></i> Edit Permissions
                         </a>
                         @if($role->tenant_id && $role->slug !== 'tenant-owner')
-                            <form action="{{ route('tenant.roles.destroy', $role->id) }}" method="POST" onsubmit="return confirm('Are you sure you want to delete this custom role?');">
+                            <form action="{{ route('tenant.roles.destroy', $role->id) }}" method="POST" class="delete-form" data-confirm="Are you sure you want to delete this custom role?">
                                 @csrf
                                 <button type="submit" class="btn btn-outline-danger btn-sm">
                                     <i class="fa-solid fa-trash"></i>

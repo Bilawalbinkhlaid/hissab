@@ -19,12 +19,17 @@ class UserController extends Controller
             ->leftJoin('user_roles as ur', 'u.id', '=', 'ur.user_id')
             ->leftJoin('roles as r', 'ur.role_id', '=', 'r.id')
             ->where('u.tenant_id', $tenantId)
-            ->select('u.*', 'b.name as branch_name', 'r.name as role_name')
+            ->select('u.*', 'b.name as branch_name', 'r.id as role_id', 'r.name as role_name')
             ->orderBy('u.id', 'desc')
             ->get();
 
-        $branches = DB::table('branches')->where('tenant_id', $tenantId)->get();
-        $roles = DB::table('roles')->where('tenant_id', $tenantId)->orWhereNull('tenant_id')->get();
+        $branches = DB::table('branches')->where('tenant_id', $tenantId)->orderBy('id', 'desc')->get();
+        $roles = DB::table('roles')
+            ->where(function($q) use ($tenantId) {
+                $q->where('tenant_id', $tenantId)->orWhereNull('tenant_id');
+            })
+            ->orderBy('id', 'desc')
+            ->get();
 
         return view('tenant.users.index', compact('users', 'branches', 'roles'));
     }
@@ -37,31 +42,128 @@ class UserController extends Controller
             'name' => 'required|string|max:150',
             'email' => 'required|email|unique:users,email',
             'password' => 'required|string|min:6',
-            'branch_id' => 'nullable|numeric',
+            'branch_id' => 'nullable',
             'role_id' => 'required|numeric',
         ]);
 
-        $userId = DB::table('users')->insertGetId([
-            'tenant_id' => $tenantId,
-            'branch_id' => $request->branch_id,
-            'name' => $request->name,
-            'email' => $request->email,
-            'phone' => $request->phone,
-            'password' => Hash::make($request->password),
-            'is_super_admin' => false,
-            'all_branches_access' => $request->has('all_branches_access'),
-            'status' => 'active',
-            'created_at' => now(),
-            'updated_at' => now(),
+        $defaultBranchId = active_branch_id() ?: DB::table('branches')->where('tenant_id', $tenantId)->value('id');
+        $branchId = !empty($request->branch_id) ? (int)$request->branch_id : $defaultBranchId;
+
+        try {
+            return DB::transaction(function () use ($tenantId, $branchId, $request) {
+                $userId = DB::table('users')->insertGetId([
+                    'tenant_id' => $tenantId,
+                    'branch_id' => $branchId,
+                    'name' => $request->name,
+                    'email' => $request->email,
+                    'phone' => $request->phone,
+                    'password' => Hash::make($request->password),
+                    'is_super_admin' => false,
+                    'all_branches_access' => $request->has('all_branches_access'),
+                    'status' => 'active',
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
+                DB::table('user_roles')->insert([
+                    'user_id' => $userId,
+                    'role_id' => $request->role_id,
+                ]);
+
+                AuditService::log('create', 'users', $userId, null, ['name' => $request->name, 'email' => $request->email]);
+
+                return back()->with('success', 'User account created successfully with assigned role!');
+            });
+        } catch (\Exception $e) {
+            return back()->withInput()->with('error', 'Failed to create user: ' . $e->getMessage());
+        }
+    }
+
+    public function update(Request $request, $id)
+    {
+        $tenantId = active_tenant_id();
+
+        $user = DB::table('users')->where('id', $id)->where('tenant_id', $tenantId)->first();
+        if (!$user) {
+            return back()->with('error', 'User not found.');
+        }
+
+        $request->validate([
+            'name' => 'required|string|max:150',
+            'email' => 'required|email|unique:users,email,' . $id,
+            'branch_id' => 'nullable',
+            'role_id' => 'required|numeric',
+            'status' => 'required|in:active,inactive',
         ]);
 
-        DB::table('user_roles')->insert([
-            'user_id' => $userId,
-            'role_id' => $request->role_id,
-        ]);
+        $defaultBranchId = active_branch_id() ?: DB::table('branches')->where('tenant_id', $tenantId)->value('id');
+        $branchId = !empty($request->branch_id) ? (int)$request->branch_id : $defaultBranchId;
 
-        AuditService::log('create', 'users', $userId, null, ['name' => $request->name]);
+        try {
+            return DB::transaction(function () use ($id, $branchId, $request) {
+                $updateData = [
+                    'branch_id' => $branchId,
+                    'name' => $request->name,
+                    'email' => $request->email,
+                    'phone' => $request->phone,
+                    'all_branches_access' => $request->has('all_branches_access'),
+                    'status' => $request->status,
+                    'updated_at' => now(),
+                ];
 
-        return back()->with('success', 'User created successfully with assigned role.');
+                if (!empty($request->password)) {
+                    $updateData['password'] = Hash::make($request->password);
+                }
+
+                DB::table('users')->where('id', $id)->update($updateData);
+
+                // Update Role Assignment
+                DB::table('user_roles')->where('user_id', $id)->delete();
+                DB::table('user_roles')->insert([
+                    'user_id' => $id,
+                    'role_id' => $request->role_id,
+                ]);
+
+                AuditService::log('update', 'users', $id, null, ['name' => $request->name, 'status' => $request->status]);
+
+                return back()->with('success', 'User account updated successfully!');
+            });
+        } catch (\Exception $e) {
+            return back()->withInput()->with('error', 'Failed to update user: ' . $e->getMessage());
+        }
+    }
+
+    public function destroy($id)
+    {
+        $tenantId = active_tenant_id();
+
+        $user = DB::table('users')->where('id', $id)->where('tenant_id', $tenantId)->first();
+        if (!$user) {
+            return back()->with('error', 'User not found.');
+        }
+
+        if ($user->id == auth()->id()) {
+            return back()->with('error', 'You cannot delete your own logged-in account.');
+        }
+
+        // Check if user has Tenant Owner role
+        $isOwner = DB::table('user_roles')
+            ->join('roles', 'user_roles.role_id', '=', 'roles.id')
+            ->where('user_roles.user_id', $id)
+            ->where(function ($q) {
+                $q->where('roles.slug', 'tenant-owner')->orWhere('roles.name', 'Tenant Owner');
+            })
+            ->exists();
+
+        if ($isOwner) {
+            return back()->with('error', 'Tenant Owner account cannot be deleted.');
+        }
+
+        DB::table('user_roles')->where('user_id', $id)->delete();
+        DB::table('users')->where('id', $id)->delete();
+
+        AuditService::log('delete', 'users', $id, null, ['name' => $user->name]);
+
+        return back()->with('success', 'User account deleted successfully.');
     }
 }

@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@yield('title', 'Super Admin — Hissab SaaS Control Center')</title>
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" href="{{ asset('images/hissab-icon.png') }}">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="https://cdn.datatables.net/1.13.4/css/dataTables.bootstrap5.min.css">
@@ -12,8 +14,8 @@
         :root {
             --sidebar-width: 250px;
             --topbar-height: 60px;
-            --super-primary: #dc2626;
-            --dark-sidebar: #0f172a;
+            --super-primary: #e71e25;
+            --dark-sidebar: #011f3b;
         }
         body {
             font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
@@ -35,7 +37,7 @@
             display: flex;
             align-items: center;
             padding: 0 20px;
-            background: #991b1b;
+            background: #01162b;
             color: #ffffff;
             font-weight: 700;
             font-size: 1.1rem;
@@ -76,8 +78,13 @@
 <body>
 
 <nav id="sidebar">
-    <div class="brand">
-        <i class="fa-solid fa-user-shield me-2"></i> HISSAB SUPER ADMIN
+    <div class="brand d-flex align-items-center justify-content-between">
+        <a href="{{ route('super-admin.dashboard') }}" class="d-flex align-items-center text-decoration-none">
+            <div class="bg-white rounded-3 px-2 py-1 shadow-sm d-flex align-items-center">
+                <img src="{{ asset('images/hissab-logo.png') }}" alt="HISSAB" style="height: 30px; width: auto; object-fit: contain;">
+            </div>
+        </a>
+        <span class="badge ms-auto" style="font-size: 0.65rem; background-color: #e71e25; color: #ffffff;">SUPER ADMIN</span>
     </div>
 
     <div class="p-3 text-uppercase text-muted fw-bold small">Platform Overview</div>
@@ -121,13 +128,40 @@
 
 <script src="https://code.jquery.com/jquery-3.6.4.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    if (typeof bootstrap !== 'undefined' && bootstrap.Dropdown && bootstrap.Dropdown.Default) {
+        bootstrap.Dropdown.Default.boundary = 'window';
+        bootstrap.Dropdown.Default.popperConfig = function(defaultConfig) {
+            return Object.assign({}, defaultConfig, {
+                strategy: 'fixed'
+            });
+        };
+    }
+</script>
 <script src="https://cdn.datatables.net/1.13.4/js/jquery.dataTables.min.js"></script>
 <script src="https://cdn.datatables.net/1.13.4/js/dataTables.bootstrap5.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
 <script>
     $(document).ready(function() {
-        $('.datatable').DataTable();
+        $('.datatable').DataTable({
+            order: []
+        });
+
+        // Automatically close open dropdowns on scroll
+        window.addEventListener('scroll', function (e) {
+            if (e.target && (e.target.classList?.contains('dropdown-menu') || e.target.closest?.('.dropdown-menu'))) {
+                return;
+            }
+            document.querySelectorAll('[data-bs-toggle="dropdown"][aria-expanded="true"]').forEach(function (toggle) {
+                if (typeof bootstrap !== 'undefined' && bootstrap.Dropdown) {
+                    var instance = bootstrap.Dropdown.getInstance(toggle);
+                    if (instance) {
+                        instance.hide();
+                    }
+                }
+            });
+        }, true);
     });
 </script>
 @yield('scripts')

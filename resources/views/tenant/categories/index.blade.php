@@ -6,7 +6,7 @@
 <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
         <h3 class="fw-bold m-0">Product Categories</h3>
-        <p class="text-muted m-0">Organize catalog items into hierarchical categories and subcategories</p>
+        <p class="text-muted m-0">Manage catalog categories for products and stock organization</p>
     </div>
     <button type="button" class="btn btn-primary font-weight-bold" data-bs-toggle="modal" data-bs-target="#createCategoryModal">
         <i class="fa-solid fa-plus me-1"></i> Add Category
@@ -21,7 +21,6 @@
                     <tr>
                         <th>Category Name</th>
                         <th>Slug</th>
-                        <th>Parent Category</th>
                         <th>Status</th>
                         <th class="text-end">Actions</th>
                     </tr>
@@ -32,21 +31,32 @@
                             <td><strong>{{ $cat->name }}</strong></td>
                             <td><code>{{ $cat->slug }}</code></td>
                             <td>
-                                @if($cat->parent_name)
-                                    <span class="badge bg-secondary">{{ $cat->parent_name }}</span>
-                                @else
-                                    <span class="text-muted small">Top Level</span>
-                                @endif
-                            </td>
-                            <td>
                                 <span class="badge bg-{{ $cat->status == 'active' ? 'success' : 'danger' }}">
                                     {{ ucfirst($cat->status) }}
                                 </span>
                             </td>
                             <td class="text-end">
-                                <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editCatModal{{ $cat->id }}">
-                                    <i class="fa-solid fa-edit"></i> Edit
-                                </button>
+                                <div class="dropdown d-inline-block action-dropdown">
+                                    <button class="btn btn-light btn-sm rounded-circle p-0 btn-action-trigger" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                        <i class="fa-solid fa-ellipsis-vertical"></i>
+                                    </button>
+                                    <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">
+                                        <li>
+                                            <button type="button" class="dropdown-item py-2" data-bs-toggle="modal" data-bs-target="#editCatModal{{ $cat->id }}">
+                                                <i class="fa-solid fa-pen-to-square me-2 text-secondary"></i> Edit Category
+                                            </button>
+                                        </li>
+                                        <li><hr class="dropdown-divider my-1"></li>
+                                        <li>
+                                            <form action="{{ route('tenant.categories.destroy', $cat->id) }}" method="POST" class="delete-form" data-confirm="Are you sure you want to delete category {{ $cat->name }}?">
+                                                @csrf
+                                                <button type="submit" class="dropdown-item py-2 text-danger">
+                                                    <i class="fa-solid fa-trash me-2"></i> Delete Category
+                                                </button>
+                                            </form>
+                                        </li>
+                                    </ul>
+                                </div>
                             </td>
                         </tr>
 
@@ -62,19 +72,8 @@
                                         </div>
                                         <div class="modal-body text-start">
                                             <div class="mb-3">
-                                                <label class="form-label font-weight-bold">Category Name</label>
+                                                <label class="form-label font-weight-bold">Category Name <span class="text-danger">*</span></label>
                                                 <input type="text" name="name" class="form-control" value="{{ $cat->name }}" required>
-                                            </div>
-                                            <div class="mb-3">
-                                                <label class="form-label">Parent Category</label>
-                                                <select name="parent_id" class="form-select">
-                                                    <option value="">None (Top Level)</option>
-                                                    @foreach($parentCategories as $p)
-                                                        @if($p->id != $cat->id)
-                                                            <option value="{{ $p->id }}" {{ $cat->parent_id == $p->id ? 'selected' : '' }}>{{ $p->name }}</option>
-                                                        @endif
-                                                    @endforeach
-                                                </select>
                                             </div>
                                             <div class="mb-3">
                                                 <label class="form-label">Status</label>
@@ -112,21 +111,17 @@
                 <div class="modal-body">
                     <div class="mb-3">
                         <label class="form-label font-weight-bold">Category Name <span class="text-danger">*</span></label>
-                        <input type="text" name="name" class="form-control" placeholder="e.g. Electronics, Laptops" required>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Parent Category</label>
-                        <select name="parent_id" class="form-select">
-                            <option value="">None (Top Level)</option>
-                            @foreach($parentCategories as $p)
-                                <option value="{{ $p->id }}">{{ $p->name }}</option>
-                            @endforeach
-                        </select>
+                        <input type="text" name="name" class="form-control" placeholder="e.g. Electronics, Grocery, Hardware" required>
                     </div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-                    <button type="submit" class="btn btn-primary">Create Category</button>
+                    <button type="submit" name="action" value="save_and_close" class="btn btn-outline-primary fw-bold">
+                        <i class="fa-solid fa-check me-1"></i> Save & Close
+                    </button>
+                    <button type="submit" name="action" value="save_and_new" class="btn btn-primary fw-bold">
+                        <i class="fa-solid fa-plus-circle me-1"></i> Save & New
+                    </button>
                 </div>
             </div>
         </form>

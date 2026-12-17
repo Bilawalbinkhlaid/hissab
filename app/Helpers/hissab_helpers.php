@@ -10,15 +10,15 @@ if (!function_exists('active_tenant_id')) {
      */
     function active_tenant_id() {
         if (!Auth::check()) {
-            return null;
+            return Session::get('active_tenant_id', 1);
         }
 
         $user = Auth::user();
         if ($user->is_super_admin) {
-            return Session::get('super_admin_impersonate_tenant_id', null);
+            return Session::get('super_admin_impersonate_tenant_id', $user->tenant_id ?: 1);
         }
 
-        return $user->tenant_id;
+        return $user->tenant_id ?: 1;
     }
 }
 

@@ -13,7 +13,7 @@ class AuditLogController extends Controller
         $tenantId = active_tenant_id();
 
         $actionFilter = $request->input('action');
-        $tableFilter = $request->input('table_name');
+        $moduleFilter = $request->input('module', $request->input('table_name'));
         $userIdFilter = $request->input('user_id');
         $fromDate = $request->input('from_date', date('Y-m-01'));
         $toDate = $request->input('to_date', date('Y-m-d'));
@@ -27,8 +27,8 @@ class AuditLogController extends Controller
         if ($actionFilter) {
             $query->where('al.action', $actionFilter);
         }
-        if ($tableFilter) {
-            $query->where('al.table_name', $tableFilter);
+        if ($moduleFilter) {
+            $query->where('al.module', $moduleFilter);
         }
         if ($userIdFilter) {
             $query->where('al.user_id', $userIdFilter);
@@ -37,7 +37,15 @@ class AuditLogController extends Controller
         $logs = $query->orderBy('al.id', 'desc')->paginate(25);
 
         $users = DB::table('users')->where('tenant_id', $tenantId)->get();
+        $modules = DB::table('audit_logs')
+            ->where('tenant_id', $tenantId)
+            ->whereNotNull('module')
+            ->distinct()
+            ->orderBy('module')
+            ->pluck('module');
 
-        return view('tenant.audit_logs.index', compact('logs', 'users', 'actionFilter', 'tableFilter', 'userIdFilter', 'fromDate', 'toDate'));
+        $tableFilter = $moduleFilter; // Backward compatibility for views referencing tableFilter
+
+        return view('tenant.audit_logs.index', compact('logs', 'users', 'modules', 'actionFilter', 'moduleFilter', 'tableFilter', 'userIdFilter', 'fromDate', 'toDate'));
     }
 }

@@ -78,10 +78,67 @@
                                 </td>
                                 <td class="text-end">
                                     <a href="{{ route('tenant.accounts.statement', $acc->id) }}" class="btn btn-outline-primary btn-sm fw-bold">
-                                        <i class="fa-solid fa-file-invoice me-1"></i> View Statement
+                                        <i class="fa-solid fa-file-invoice me-1"></i> Statement
                                     </a>
+                                    <button type="button" class="btn btn-outline-secondary btn-sm ms-1" data-bs-toggle="modal" data-bs-target="#editBankModal{{ $acc->id }}">
+                                        <i class="fa-solid fa-edit"></i> Edit
+                                    </button>
+                                    <form action="{{ route('tenant.accounts.destroy', $acc->id) }}" method="POST" class="delete-form d-inline" data-confirm="Are you sure you want to delete bank account {{ $acc->account_name }}?">
+                                        @csrf
+                                        <button type="submit" class="btn btn-outline-danger btn-sm ms-1">
+                                            <i class="fa-solid fa-trash"></i>
+                                        </button>
+                                    </form>
                                 </td>
                             </tr>
+
+                            <!-- Edit Bank Account Modal -->
+                            <div class="modal fade" id="editBankModal{{ $acc->id }}" tabindex="-1">
+                                <div class="modal-dialog">
+                                    <form action="{{ route('tenant.bank-accounts.update', $acc->id) }}" method="POST">
+                                        @csrf
+                                        <div class="modal-content">
+                                            <div class="modal-header bg-primary text-white">
+                                                <h5 class="modal-title fw-bold">Edit Bank Account — {{ $acc->account_name }}</h5>
+                                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                            </div>
+                                            <div class="modal-body text-start">
+                                                <div class="mb-3">
+                                                    <label class="form-label fw-bold">Account Title / Name <span class="text-danger">*</span></label>
+                                                    <input type="text" name="account_name" class="form-control" value="{{ $acc->account_name }}" required>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label fw-bold">Bank Name <span class="text-danger">*</span></label>
+                                                    <input type="text" name="bank_name" class="form-control" value="{{ $acc->bank_name }}" required>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label fw-bold">Account Number / IBAN <span class="text-danger">*</span></label>
+                                                    <input type="text" name="account_number" class="form-control" value="{{ $acc->account_number }}" required>
+                                                 </div>
+                                                 <div class="mb-3">
+                                                     <label class="form-label fw-bold">Opening Bank Balance (PKR)</label>
+                                                     <div class="input-group">
+                                                         <span class="input-group-text bg-light">PKR</span>
+                                                         <input type="number" step="0.01" name="opening_balance" class="form-control" value="{{ $acc->opening_balance ?? 0.00 }}" min="0">
+                                                     </div>
+                                                     <div class="form-text text-muted"><i class="fa-solid fa-circle-info text-info me-1"></i> Updating opening balance will recalculate current bank balance.</div>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label fw-bold">Status</label>
+                                                    <select name="status" class="form-select">
+                                                        <option value="active" {{ $acc->status == 'active' ? 'selected' : '' }}>Active</option>
+                                                        <option value="inactive" {{ $acc->status == 'inactive' ? 'selected' : '' }}>Inactive</option>
+                                                    </select>
+                                                </div>
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                                <button type="submit" class="btn btn-primary fw-bold">Save Changes</button>
+                                            </div>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
                         @endforeach
                     </tbody>
                 </table>
@@ -144,8 +201,11 @@
                 </div>
                 <div class="modal-footer bg-light">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-primary fw-bold px-4">
-                        <i class="fa-solid fa-check me-1"></i> Save Bank Account
+                    <button type="submit" name="action" value="save_and_close" class="btn btn-outline-primary fw-bold px-3">
+                        <i class="fa-solid fa-check me-1"></i> Save & Close
+                    </button>
+                    <button type="submit" name="action" value="save_and_new" class="btn btn-primary fw-bold px-4">
+                        <i class="fa-solid fa-plus-circle me-1"></i> Save & New
                     </button>
                 </div>
             </div>

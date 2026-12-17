@@ -97,6 +97,17 @@ class CustomerController extends Controller
             AuditService::log('create', 'customers', $customerId, null, ['name' => $request->name, 'code' => $customerCode]);
 
             DB::commit();
+
+            if ($request->ajax() || $request->wantsJson()) {
+                $cust = DB::table('customers')->where('id', $customerId)->first();
+                return response()->json(['success' => true, 'customer' => $cust]);
+            }
+
+            if ($request->input('action') === 'save_and_new') {
+                return redirect()->route('tenant.customers.create')
+                    ->with('success', "Customer '{$request->name}' registered successfully! Form is ready for a new customer.");
+            }
+
             return redirect()->route('tenant.customers.index')->with('success', 'Customer profile registered successfully.');
 
         } catch (\Exception $e) {
@@ -129,5 +140,99 @@ class CustomerController extends Controller
             ->get();
 
         return view('tenant.customers.show', compact('customer', 'ledgerEntries', 'salesHistory'));
+    }
+
+    public function update(Request $request, $id)
+    {
+        $tenantId = active_tenant_id();
+
+        $request->validate([
+            'name' => 'required|string|max:150',
+            'phone' => 'required|string|max:50',
+            'customer_type' => 'required|in:retail,wholesale,corporate,other',
+        ]);
+
+        $customer = DB::table('customers')->where('id', $id)->where('tenant_id', $tenantId)->first();
+        if (!$customer) abort(404);
+
+        DB::transaction(function() use ($id, $tenantId, $request) {
+            $openingBalance = (float)($request->opening_balance ?: 0.00);
+            $openingType = $request->opening_balance_type ?? 'debit';
+
+            DB::table('customers')->where('id', $id)->where('tenant_id', $tenantId)->update([
+                'name' => $request->name,
+                'contact_person' => $request->contact_person,
+                'phone' => $request->phone,
+                'alt_phone' => $request->alt_phone,
+                'email' => $request->email,
+                'address' => $request->address,
+                'city' => $request->city,
+                'cnic_tax_no' => $request->cnic_tax_no,
+                'customer_type' => $request->customer_type,
+                'opening_balance' => $openingBalance,
+                'opening_balance_type' => $openingType,
+                'credit_limit' => $request->credit_limit ?: 0.00,
+                'status' => $request->status ?? 'active',
+                'notes' => $request->notes,
+                'updated_at' => now(),
+            ]);
+
+            $branchId = active_branch_id();
+            $ledgerEntry = DB::table('customer_ledger')->where('tenant_id', $tenantId)->where('customer_id', $id)->where('reference_type', 'opening_balance')->first();
+
+            if ($ledgerEntry) {
+                if ($openingBalance > 0) {
+                    $debit = ($openingType === 'debit') ? $openingBalance : 0.00;
+                    $credit = ($openingType === 'credit') ? $openingBalance : 0.00;
+                    $runningBalance = $debit - $credit;
+                    DB::table('customer_ledger')->where('id', $ledgerEntry->id)->update([
+                        'debit' => $debit,
+                        'credit' => $credit,
+                        'running_balance' => $runningBalance,
+                    ]);
+                } else {
+                    DB::table('customer_ledger')->where('id', $ledgerEntry->id)->delete();
+                }
+            } elseif ($openingBalance > 0 && $branchId) {
+                $debit = ($openingType === 'debit') ? $openingBalance : 0.00;
+                $credit = ($openingType === 'credit') ? $openingBalance : 0.00;
+                $runningBalance = $debit - $credit;
+                $custCode = DB::table('customers')->where('id', $id)->value('customer_code');
+                DB::table('customer_ledger')->insert([
+                    'tenant_id' => $tenantId,
+                    'branch_id' => $branchId,
+                    'customer_id' => $id,
+                    'entry_date' => date('Y-m-d'),
+                    'reference_type' => 'opening_balance',
+                    'reference_id' => $id,
+                    'reference_no' => $custCode,
+                    'description' => 'Opening Balance',
+                    'debit' => $debit,
+                    'credit' => $credit,
+                    'running_balance' => $runningBalance,
+                    'created_at' => now(),
+                ]);
+            }
+        });
+
+        AuditService::log('update', 'customers', $id, null, ['name' => $request->name]);
+
+        return redirect()->route('tenant.customers.index')->with('success', 'Customer profile updated successfully.');
+    }
+
+    public function destroy($id)
+    {
+        $tenantId = active_tenant_id();
+
+        try {
+            DB::transaction(function () use ($id, $tenantId) {
+                DB::table('customer_ledger')->where('customer_id', $id)->where('tenant_id', $tenantId)->delete();
+                DB::table('customers')->where('id', $id)->where('tenant_id', $tenantId)->delete();
+            });
+
+            return redirect()->route('tenant.customers.index')->with('success', 'Customer profile deleted.');
+        } catch (\Exception $e) {
+            return redirect()->back()->with('error', 'Cannot delete customer: ' . $e->getMessage());
+        }
     }
 }
