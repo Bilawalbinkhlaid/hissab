@@ -49,11 +49,35 @@ class BankPaymentController extends BaseApiController
         }
 
         if ($search = trim((string) $request->query('search', ''))) {
-            $query->where(function ($q) use ($search) {
+            $query->where(function ($q) use ($search, $tenantId) {
                 $q->where('bp.payment_no', 'like', "%{$search}%")
                   ->orWhere('bp.cheque_no', 'like', "%{$search}%")
                   ->orWhere('bp.notes', 'like', "%{$search}%")
-                  ->orWhere('a.account_name', 'like', "%{$search}%");
+                  ->orWhere('a.account_name', 'like', "%{$search}%")
+                  ->orWhereExists(function ($sub) use ($search, $tenantId) {
+                      $sub->select(DB::raw(1))
+                          ->from('bank_payment_items as bpi')
+                          ->whereColumn('bpi.bank_payment_id', 'bp.id')
+                          ->where(function ($party) use ($search, $tenantId) {
+                              $party->where(function ($customer) use ($search, $tenantId) {
+                                  $customer->where('bpi.party_type', 'customer')
+                                      ->whereIn('bpi.party_id', function ($ids) use ($search, $tenantId) {
+                                          $ids->select('id')
+                                              ->from('customers')
+                                              ->where('tenant_id', $tenantId)
+                                              ->where('name', 'like', "%{$search}%");
+                                      });
+                              })->orWhere(function ($vendor) use ($search, $tenantId) {
+                                  $vendor->where('bpi.party_type', 'vendor')
+                                      ->whereIn('bpi.party_id', function ($ids) use ($search, $tenantId) {
+                                          $ids->select('id')
+                                              ->from('vendors')
+                                              ->where('tenant_id', $tenantId)
+                                              ->where('name', 'like', "%{$search}%");
+                                      });
+                              });
+                          });
+                  });
             });
         }
 
