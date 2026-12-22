@@ -1107,7 +1107,10 @@ All 19 reports support `start_date`, `end_date`, `branch_id`, and entity-specifi
 - `GET /reports/expense-summary`, `GET /reports/expense-head`, `GET /reports/expenses`, `GET /reports/incomes`
 - `GET /reports/cash-receipts`, `GET /reports/cash-payments`, `GET /reports/bank-receipts`, `GET /reports/bank-payments`
 
-## 33. Guide: Adding Future APIs to this Documentation
+## 33. App Version & Force Update (`/app-version`)
+- `GET /app-version?platform=android&current_version=1.0.0` — Public endpoint for mobile splash screen to check `force_update`, `update_available`, `latest_version`, `min_supported_version`, and `store_url`.
+
+## 34. Guide: Adding Future APIs to this Documentation
 
 As new modules are built (e.g. Sales, Purchases, Customers, Inventory, Vouchers, Reports):
 1. Register routes in `routes/api.php` under `Route::prefix('v1')`.

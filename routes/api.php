@@ -31,6 +31,7 @@ use App\Http\Controllers\Api\V1\StockTransferController;
 use App\Http\Controllers\Api\V1\StockAdjustmentController;
 use App\Http\Controllers\Api\V1\StockLedgerController;
 use App\Http\Controllers\Api\V1\ReportController;
+use App\Http\Controllers\Api\V1\AppVersionController;
 
 /*
 |--------------------------------------------------------------------------
@@ -43,6 +44,9 @@ use App\Http\Controllers\Api\V1\ReportController;
 */
 
 Route::prefix('v1')->group(function () {
+
+    // Public App Version / Force Update Check
+    Route::match(['get', 'post'], '/app-version', [AppVersionController::class, 'check'])->name('api.v1.app-version');
 
     // Public Authentication Endpoints
     Route::prefix('auth')->group(function () {

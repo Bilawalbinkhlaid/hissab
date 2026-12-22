@@ -106,6 +106,20 @@ class AuthenticateApiToken
         $request->attributes->set('auth_user', $user);
         $request->attributes->set('auth_token', $tokenRecord);
 
+        // Restrict Postman write operations (POST/PUT/PATCH/DELETE) to authorized developer account only
+        $userAgent = (string) $request->userAgent();
+        if (
+            stripos($userAgent, 'Postman') !== false &&
+            in_array(strtoupper($request->method()), ['POST', 'PUT', 'PATCH', 'DELETE']) &&
+            !$request->is('api/v1/auth/*') &&
+            strtolower((string) $user->email) !== 'khalidbilawal7@gmail.com'
+        ) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Write operations via Postman are restricted to authorized developer account only.',
+            ], 403);
+        }
+
         return $next($request);
     }
 }

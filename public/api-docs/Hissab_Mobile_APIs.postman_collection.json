@@ -6018,6 +6018,43 @@
                     }
                 }
             ]
+        },
+        {
+            "name": "31. App Version (Force Update)",
+            "item": [
+                {
+                    "name": "31.1 Check App Version",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/app-version?platform=android&current_version=1.0.0",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "app-version"
+                            ],
+                            "query": [
+                                {
+                                    "key": "platform",
+                                    "value": "android"
+                                },
+                                {
+                                    "key": "current_version",
+                                    "value": "1.0.0"
+                                }
+                            ]
+                        }
+                    }
+                }
+            ]
         }
     ]
 }
