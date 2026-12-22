@@ -138,6 +138,9 @@ class ReportController extends Controller
     {
         $tenantId = active_tenant_id();
         $branchId = $request->input('branch_id', active_branch_id());
+        if ($branchId === 'all' || $branchId === '') {
+            $branchId = null;
+        }
         $categoryId = $request->input('category_id');
         $brandId = $request->input('brand_id');
         $lowStockOnly = $request->boolean('low_stock_only');

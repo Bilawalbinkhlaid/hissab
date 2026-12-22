@@ -49,10 +49,34 @@ class CashPaymentController extends BaseApiController
         }
 
         if ($search = trim((string) $request->query('search', ''))) {
-            $query->where(function ($q) use ($search) {
+            $query->where(function ($q) use ($search, $tenantId) {
                 $q->where('cp.payment_no', 'like', "%{$search}%")
                   ->orWhere('cp.notes', 'like', "%{$search}%")
-                  ->orWhere('a.account_name', 'like', "%{$search}%");
+                  ->orWhere('a.account_name', 'like', "%{$search}%")
+                  ->orWhereExists(function ($sub) use ($search, $tenantId) {
+                      $sub->select(DB::raw(1))
+                          ->from('cash_payment_items as cpi')
+                          ->whereColumn('cpi.cash_payment_id', 'cp.id')
+                          ->where(function ($party) use ($search, $tenantId) {
+                              $party->where(function ($customer) use ($search, $tenantId) {
+                                  $customer->where('cpi.party_type', 'customer')
+                                      ->whereIn('cpi.party_id', function ($ids) use ($search, $tenantId) {
+                                          $ids->select('id')
+                                              ->from('customers')
+                                              ->where('tenant_id', $tenantId)
+                                              ->where('name', 'like', "%{$search}%");
+                                      });
+                              })->orWhere(function ($vendor) use ($search, $tenantId) {
+                                  $vendor->where('cpi.party_type', 'vendor')
+                                      ->whereIn('cpi.party_id', function ($ids) use ($search, $tenantId) {
+                                          $ids->select('id')
+                                              ->from('vendors')
+                                              ->where('tenant_id', $tenantId)
+                                              ->where('name', 'like', "%{$search}%");
+                                      });
+                              });
+                          });
+                  });
             });
         }
 
