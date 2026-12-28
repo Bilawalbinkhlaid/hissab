@@ -161,6 +161,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/cash-payments', [ReportController::class, 'cashPayments']);
             Route::get('/bank-receipts', [ReportController::class, 'bankReceipts']);
             Route::get('/bank-payments', [ReportController::class, 'bankPayments']);
+            Route::get('/service-charges', [ReportController::class, 'serviceCharges']);
         });
     });
 

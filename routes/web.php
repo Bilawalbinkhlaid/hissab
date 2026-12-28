@@ -244,6 +244,7 @@ Route::middleware(['auth', 'tenant.scope'])->prefix('app')->name('tenant.')->gro
     // Dynamic Reporting Engine
     Route::prefix('reports')->name('reports.')->group(function () {
         Route::get('/', [TenantReportController::class, 'index'])->name('index')->middleware('permission:reports.view');
+        Route::get('/service-charges', [TenantReportController::class, 'serviceCharges'])->name('service-charges')->middleware('permission:reports.view');
         Route::get('/sales', [TenantReportController::class, 'sales'])->name('sales')->middleware('permission:reports.sales');
         Route::get('/purchases', [TenantReportController::class, 'purchases'])->name('purchases')->middleware('permission:reports.purchases');
         Route::get('/stock', [TenantReportController::class, 'stock'])->name('stock')->middleware('permission:reports.stock');

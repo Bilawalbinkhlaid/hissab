@@ -451,6 +451,9 @@
                             <a href="{{ route('tenant.reports.sales') }}" class="btn-report-pill pill-blue report-item">
                                 <i class="fa-solid fa-print"></i> Sales Invoices Report
                             </a>
+                            <a href="{{ route('tenant.reports.service-charges') }}" class="btn-report-pill pill-blue report-item">
+                                <i class="fa-solid fa-calendar-check"></i> Service Charges Report
+                            </a>
                             <a href="{{ route('tenant.reports.receivables') }}" class="btn-report-pill pill-cyan report-item">
                                 <i class="fa-solid fa-print"></i> Receivable Summary Report
                             </a>

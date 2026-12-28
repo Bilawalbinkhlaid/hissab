@@ -67,6 +67,8 @@ class CustomerController extends Controller
                 'opening_balance_type' => $request->opening_balance_type,
                 'credit_limit' => $request->credit_limit ?: 0.00,
                 'status' => 'active',
+                'has_monthly_service_charges' => (bool) ($request->has_monthly_service_charges == 1),
+                'monthly_service_charges' => ($request->has_monthly_service_charges == 1) ? ((float) ($request->monthly_service_charges ?: 0.00)) : 0.00,
                 'notes' => $request->notes,
                 'created_at' => now(),
                 'updated_at' => now(),
@@ -173,6 +175,8 @@ class CustomerController extends Controller
                 'opening_balance_type' => $openingType,
                 'credit_limit' => $request->credit_limit ?: 0.00,
                 'status' => $request->status ?? 'active',
+                'has_monthly_service_charges' => (bool) ($request->has_monthly_service_charges == 1),
+                'monthly_service_charges' => ($request->has_monthly_service_charges == 1) ? ((float) ($request->monthly_service_charges ?: 0.00)) : 0.00,
                 'notes' => $request->notes,
                 'updated_at' => now(),
             ]);

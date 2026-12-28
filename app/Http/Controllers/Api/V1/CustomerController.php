@@ -238,6 +238,8 @@ class CustomerController extends BaseApiController
                 'opening_balance_type' => $openingType,
                 'credit_limit' => (float) ($request->credit_limit ?: 0.00),
                 'status' => $request->input('status', 'active'),
+                'has_monthly_service_charges' => filter_var($request->input('has_monthly_service_charges', false), FILTER_VALIDATE_BOOLEAN),
+                'monthly_service_charges' => filter_var($request->input('has_monthly_service_charges', false), FILTER_VALIDATE_BOOLEAN) ? (float) ($request->monthly_service_charges ?: 0.00) : 0.00,
                 'notes' => $request->notes ? trim($request->notes) : null,
                 'created_at' => $now,
                 'updated_at' => $now,
@@ -353,6 +355,8 @@ class CustomerController extends BaseApiController
                     'opening_balance_type' => $openingType,
                     'credit_limit' => (float) ($request->credit_limit ?: 0.00),
                     'status' => $request->input('status', $customer->status),
+                    'has_monthly_service_charges' => filter_var($request->input('has_monthly_service_charges', false), FILTER_VALIDATE_BOOLEAN),
+                    'monthly_service_charges' => filter_var($request->input('has_monthly_service_charges', false), FILTER_VALIDATE_BOOLEAN) ? (float) ($request->monthly_service_charges ?: 0.00) : 0.00,
                     'notes' => $request->notes ? trim($request->notes) : null,
                     'updated_at' => $now,
                 ]);

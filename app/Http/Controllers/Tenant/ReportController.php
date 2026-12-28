@@ -1981,4 +1981,63 @@ class ReportController extends Controller
 
         return response()->stream($callback, 200, $headers);
     }
+
+    /**
+     * Monthly Service Charges Matrix Report (Jan - Dec).
+     */
+    public function serviceCharges(Request $request)
+    {
+        $tenantId = active_tenant_id();
+        $year = (int) $request->input('year', date('Y'));
+        $customerId = $request->input('customer_id');
+
+        $customersList = DB::table('customers')
+            ->where('tenant_id', $tenantId)
+            ->where('has_monthly_service_charges', 1)
+            ->orderBy('name', 'asc')
+            ->get();
+
+        $targetQuery = DB::table('customers')
+            ->where('tenant_id', $tenantId)
+            ->where('has_monthly_service_charges', 1);
+
+        if (!empty($customerId)) {
+            $targetQuery->where('id', (int) $customerId);
+        }
+
+        $targetCustomers = $targetQuery->orderBy('name', 'asc')->get();
+
+        // Fetch all paid service charge months for the selected year
+        $receiptItems = DB::table('cash_receipt_items as cri')
+            ->join('cash_receipts as cr', 'cri.cash_receipt_id', '=', 'cr.id')
+            ->where('cr.tenant_id', $tenantId)
+            ->where('cri.party_type', 'customer')
+            ->whereNotNull('cri.service_charge_month')
+            ->where('cri.service_charge_month', 'like', $year . '-%')
+            ->select('cri.party_id', 'cri.service_charge_month', 'cri.amount')
+            ->get();
+
+        $paidMap = [];
+        foreach ($receiptItems as $ri) {
+            $paidMap[$ri->party_id][$ri->service_charge_month] = true;
+        }
+
+        $rows = [];
+        foreach ($targetCustomers as $idx => $cust) {
+            $months = [];
+            for ($m = 1; $m <= 12; $m++) {
+                $ym = sprintf('%04d-%02d', $year, $m);
+                $months[$m] = !empty($paidMap[$cust->id][$ym]);
+            }
+            $rows[] = (object) [
+                'sno' => $idx + 1,
+                'customer_id' => $cust->id,
+                'client_name' => $cust->name,
+                'amount' => (float) $cust->monthly_service_charges,
+                'months' => $months,
+            ];
+        }
+
+        return view('tenant.reports.service_charges', compact('customersList', 'rows', 'year', 'customerId'));
+    }
 }

@@ -77,7 +77,7 @@
                                     </optgroup>
                                     <optgroup label="Customers (Receivables)">
                                         @foreach($customers as $c)
-                                            <option value="{{ $c->id }}" data-type="customer">
+                                            <option value="{{ $c->id }}" data-type="customer" data-service-charge="{{ !empty($c->has_monthly_service_charges) ? (float)$c->monthly_service_charges : 0 }}">
                                                 {{ $c->name }} (Code: {{ $c->customer_code }}) — Debt: PKR {{ number_format($c->current_balance, 2) }}
                                             </option>
                                         @endforeach
@@ -91,6 +91,10 @@
                                     </optgroup>
                                 </select>
                                 <input type="hidden" name="items[0][party_type]" class="row-party-type" value="other">
+                                <div class="mt-1 service-month-wrapper" style="display: none;">
+                                    <label class="form-label small text-primary fw-bold mb-0">Service Charge Month:</label>
+                                    <input type="month" name="items[0][service_charge_month]" class="form-control form-control-sm row-service-month" value="{{ date('Y-m') }}" disabled>
+                                </div>
                             </td>
                             <td>
                                 <input type="text" name="items[0][notes]" class="form-control form-control-sm" placeholder="Row particulars / description">
@@ -191,6 +195,10 @@
                         </optgroup>
                     </select>
                     <input type="hidden" name="items[${rowIndex}][party_type]" class="row-party-type" value="other">
+                    <div class="mt-1 service-month-wrapper" style="display: none;">
+                        <label class="form-label small text-primary fw-bold mb-0">Service Charge Month:</label>
+                        <input type="month" name="items[${rowIndex}][service_charge_month]" class="form-control form-control-sm row-service-month" value="{{ date('Y-m') }}" disabled>
+                    </div>
                 </td>
                 <td>
                     <input type="text" name="items[${rowIndex}][notes]" class="form-control form-control-sm" placeholder="Row particulars / description">
@@ -226,6 +234,27 @@
 
         $(document).on('input keyup change', '.row-amount', function() {
             calculateTotal();
+        });
+
+        $(document).on('change', '.party-select', function() {
+            let $row = $(this).closest('tr.voucher-row');
+            let $opt = $(this).find('option:selected');
+            let pType = $opt.data('type') || 'other';
+            $row.find('.row-party-type').val(pType);
+
+            let svcCharge = parseFloat($opt.data('service-charge') || 0);
+            let $monthWrap = $row.find('.service-month-wrapper');
+            let $monthInput = $row.find('.row-service-month');
+
+            if (pType === 'customer' && svcCharge > 0) {
+                $row.find('.row-amount').val(svcCharge.toFixed(2));
+                $monthWrap.show();
+                $monthInput.prop('disabled', false);
+                calculateTotal();
+            } else {
+                $monthWrap.hide();
+                $monthInput.prop('disabled', true);
+            }
         });
     });
 </script>

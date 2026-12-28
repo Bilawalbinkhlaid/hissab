@@ -70,6 +70,7 @@ class VoucherPostingService
                     'party_id' => $pIdVal,
                     'bank_account_id' => $rowBankAccId,
                     'amount' => $amt,
+                    'service_charge_month' => $item['service_charge_month'] ?? ($data['service_charge_month'] ?? null),
                     'cheque_no' => $item['cheque_no'] ?? ($data['cheque_no'] ?? null),
                     'notes' => $item['notes'] ?? ($data['notes'] ?? null),
                 ];
@@ -161,6 +162,7 @@ class VoucherPostingService
                         'party_type' => $partyType,
                         'party_id' => $partyId,
                         'amount' => $itemAmount,
+                        'service_charge_month' => $item['service_charge_month'] ?? null,
                         'notes' => $itemNotes,
                         'created_at' => now(),
                         'updated_at' => now(),
@@ -444,6 +446,7 @@ class VoucherPostingService
                     'party_id' => $pIdVal,
                     'bank_account_id' => $rowBankAccId,
                     'amount' => $amt,
+                    'service_charge_month' => $item['service_charge_month'] ?? ($data['service_charge_month'] ?? null),
                     'cheque_no' => $item['cheque_no'] ?? ($data['cheque_no'] ?? null),
                     'notes' => $item['notes'] ?? ($data['notes'] ?? null),
                 ];

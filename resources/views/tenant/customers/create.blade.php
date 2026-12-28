@@ -87,6 +87,20 @@
                         <input type="number" step="0.01" name="credit_limit" class="form-control" placeholder="50000.00">
                     </div>
                 </div>
+                <div class="col-md-4">
+                    <label class="form-label">Do you want to add monthly service charges for it?</label>
+                    <select name="has_monthly_service_charges" id="hasMonthlyServiceCharges" class="form-select" onchange="document.getElementById('monthlyServiceChargesBox').style.display = this.value == '1' ? 'block' : 'none';">
+                        <option value="0" selected>No</option>
+                        <option value="1">Yes</option>
+                    </select>
+                </div>
+                <div class="col-md-4" id="monthlyServiceChargesBox" style="display: none;">
+                    <label class="form-label">Monthly Service Charges (PKR)</label>
+                    <div class="input-group">
+                        <span class="input-group-text">PKR</span>
+                        <input type="number" step="0.01" min="0" name="monthly_service_charges" class="form-control" placeholder="e.g. 5000">
+                    </div>
+                </div>
             </div>
 
             <div class="d-flex justify-content-end gap-2">

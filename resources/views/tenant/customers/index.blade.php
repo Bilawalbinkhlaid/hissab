@@ -130,6 +130,17 @@
                                                     <input type="number" step="0.01" name="credit_limit" class="form-control" value="{{ $c->credit_limit }}">
                                                  </div>
                                                  <div class="col-md-6">
+                                                    <label class="form-label">Do you want to add monthly service charges for it?</label>
+                                                    <select name="has_monthly_service_charges" class="form-select" onchange="document.getElementById('editServiceChargeBox{{ $c->id }}').style.display = this.value == '1' ? 'block' : 'none';">
+                                                        <option value="0" {{ empty($c->has_monthly_service_charges) ? 'selected' : '' }}>No</option>
+                                                        <option value="1" {{ !empty($c->has_monthly_service_charges) ? 'selected' : '' }}>Yes</option>
+                                                    </select>
+                                                 </div>
+                                                 <div class="col-md-6" id="editServiceChargeBox{{ $c->id }}" style="display: {{ !empty($c->has_monthly_service_charges) ? 'block' : 'none' }};">
+                                                    <label class="form-label">Monthly Service Charges (PKR)</label>
+                                                    <input type="number" step="0.01" min="0" name="monthly_service_charges" class="form-control" value="{{ $c->monthly_service_charges ?? 0 }}" placeholder="e.g. 5000">
+                                                 </div>
+                                                 <div class="col-md-6">
                                                      <label class="form-label font-weight-bold">Opening Balance (PKR)</label>
                                                      <div class="input-group">
                                                          <span class="input-group-text">PKR</span>

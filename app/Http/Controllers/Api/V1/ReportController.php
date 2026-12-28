@@ -43,4 +43,5 @@ class ReportController extends BaseApiController
     public function cashPayments(Request $request)    { return $this->runReport($request, 'cashPayments', 'reports.view'); }
     public function bankReceipts(Request $request)    { return $this->runReport($request, 'bankReceipts', 'reports.view'); }
     public function bankPayments(Request $request)    { return $this->runReport($request, 'bankPayments', 'reports.view'); }
+    public function serviceCharges(Request $request)  { return $this->runReport($request, 'serviceCharges', 'reports.view'); }
 }
