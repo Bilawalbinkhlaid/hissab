@@ -269,6 +269,9 @@ Route::middleware(['auth', 'tenant.scope'])->prefix('app')->name('tenant.')->gro
     // Audit Logs
     Route::get('/audit-logs', [TenantAuditLogController::class, 'index'])->name('audit-logs.index')->middleware('permission:settings.manage');
 
+    // Privacy Policy
+    Route::view('/privacy-policy', 'tenant.privacy_policy')->name('privacy-policy');
+
     // Branch Management
     Route::get('/branches', [TenantBranchController::class, 'index'])->name('branches.index')->middleware('permission:settings.manage');
     Route::post('/branches', [TenantBranchController::class, 'store'])->name('branches.store')->middleware('permission:settings.manage');

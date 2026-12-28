@@ -268,6 +268,12 @@
                 <span>Reports & Analytics</span>
             </a>
         </div>
+        <div class="nav-item">
+            <a href="{{ route('tenant.privacy-policy') }}" class="nav-link {{ request()->routeIs('tenant.privacy-policy') ? 'active' : '' }}">
+                <i class="fa-solid fa-user-shield me-2 text-info"></i>
+                <span>Privacy Policy</span>
+            </a>
+        </div>
     @endif
 
     <!-- Administration Dropdown -->
