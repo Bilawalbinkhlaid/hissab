@@ -741,10 +741,6 @@
                         <span><i class="fa-solid fa-user-tie text-success me-2"></i> Tenant Owner</span>
                         <i class="fa-solid fa-chevron-right small text-muted"></i>
                     </button>
-                    <button type="button" class="demo-chip-btn" onclick="fillCreds('superadmin@hissab.com', 'password')">
-                        <span><i class="fa-solid fa-user-shield text-danger me-2"></i> Super Admin</span>
-                        <i class="fa-solid fa-chevron-right small text-muted"></i>
-                    </button>
                 </div>
             </div>
         </div>

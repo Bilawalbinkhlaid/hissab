@@ -166,4 +166,52 @@ class UserController extends Controller
 
         return back()->with('success', 'User account deleted successfully.');
     }
+
+    /**
+ * Show the delete account confirmation page.
+ */
+public function showDeleteAccount()
+{
+    return view('tenant.users.delete-account');
+}
+
+/**
+ * Delete the currently logged-in user's own account.
+ */
+public function deleteOwnAccount(Request $request)
+{
+    $tenantId = active_tenant_id();
+    $userId = auth()->id();
+
+    $user = DB::table('users')->where('id', $userId)->where('tenant_id', $tenantId)->first();
+    if (!$user) {
+        return back()->with('error', 'User account not found.');
+    }
+
+    try {
+        DB::transaction(function () use ($userId, $user) {
+            // 1. Audit first (FK valid because user still exists)
+            AuditService::log('delete', 'users', $userId, null, [
+                'name' => $user->name,
+                'self_deleted' => true,
+            ]);
+
+            // 2. Remove role assignments
+            DB::table('user_roles')->where('user_id', $userId)->delete();
+
+            // 3. Hard-delete the user row
+            DB::table('users')->where('id', $userId)->delete();
+        });
+
+        // 4. Log out + kill session + clear remember cookie (outside transaction)
+        auth()->logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('login')
+            ->with('success', 'Your account has been deleted successfully.');
+    } catch (\Exception $e) {
+        return back()->with('error', 'Failed to delete account: ' . $e->getMessage());
+    }
+}
 }

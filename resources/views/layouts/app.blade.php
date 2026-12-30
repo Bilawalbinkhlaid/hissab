@@ -274,6 +274,16 @@
                 <span>Privacy Policy</span>
             </a>
         </div>
+
+        <div class="nav-item">
+    <a href="{{ route('tenant.delete-account') }}" class="nav-link {{ request()->routeIs('tenant.delete-account') ? 'active' : '' }}">
+        <i class="fa-solid fa-user-xmark me-2 text-danger"></i>
+        <span>Delete Account</span>
+    </a>
+</div>
+
+        
+
     @endif
 
     <!-- Administration Dropdown -->

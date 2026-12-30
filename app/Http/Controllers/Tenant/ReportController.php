@@ -1983,12 +1983,25 @@ class ReportController extends Controller
     }
 
     /**
-     * Monthly Service Charges Matrix Report (Jan - Dec).
+     * Monthly Service Charges Matrix Report (Multi-Year + Remaining Months).
      */
     public function serviceCharges(Request $request)
     {
         $tenantId = active_tenant_id();
-        $year = (int) $request->input('year', date('Y'));
+        $currentYear = (int) date('Y');
+        $currentMonth = (int) date('n');
+
+        $yearsInput = $request->input('years');
+        if (empty($yearsInput)) {
+            $singleYear = $request->input('year');
+            $selectedYears = $singleYear ? [(int) $singleYear] : [$currentYear];
+        } else {
+            $selectedYears = array_values(array_unique(array_map('intval', (array) $yearsInput)));
+        }
+        rsort($selectedYears); // Latest year first (e.g. 2027, 2026, 2025)
+
+        $primaryYear = $selectedYears[0];
+        $olderYears = array_slice($selectedYears, 1);
         $customerId = $request->input('customer_id');
 
         $customersList = DB::table('customers')
@@ -2007,14 +2020,18 @@ class ReportController extends Controller
 
         $targetCustomers = $targetQuery->orderBy('name', 'asc')->get();
 
-        // Fetch all paid service charge months for the selected year
+        // Fetch all paid service charge months for all selected years
         $receiptItems = DB::table('cash_receipt_items as cri')
             ->join('cash_receipts as cr', 'cri.cash_receipt_id', '=', 'cr.id')
             ->where('cr.tenant_id', $tenantId)
             ->where('cri.party_type', 'customer')
             ->whereNotNull('cri.service_charge_month')
-            ->where('cri.service_charge_month', 'like', $year . '-%')
-            ->select('cri.party_id', 'cri.service_charge_month', 'cri.amount')
+            ->where(function ($q) use ($selectedYears) {
+                foreach ($selectedYears as $y) {
+                    $q->orWhere('cri.service_charge_month', 'like', $y . '-%');
+                }
+            })
+            ->select('cri.party_id', 'cri.service_charge_month')
             ->get();
 
         $paidMap = [];
@@ -2022,22 +2039,67 @@ class ReportController extends Controller
             $paidMap[$ri->party_id][$ri->service_charge_month] = true;
         }
 
+        $monthNames = [1 => 'Jan', 2 => 'Feb', 3 => 'Mar', 4 => 'Apr', 5 => 'May', 6 => 'Jun', 7 => 'Jul', 8 => 'Aug', 9 => 'Sep', 10 => 'Oct', 11 => 'Nov', 12 => 'Dec'];
+
+        // Determine which months to show for each older year (only months with at least 1 unpaid customer)
+        $olderYearColumns = [];
+        foreach ($olderYears as $oy) {
+            $maxMonth = ($oy < $currentYear) ? 12 : (($oy == $currentYear) ? $currentMonth : 0);
+            $remMonths = [];
+            for ($m = 1; $m <= $maxMonth; $m++) {
+                $ym = sprintf('%04d-%02d', $oy, $m);
+                $hasRemaining = false;
+                foreach ($targetCustomers as $cust) {
+                    if (empty($paidMap[$cust->id][$ym])) {
+                        $hasRemaining = true;
+                        break;
+                    }
+                }
+                if ($hasRemaining) {
+                    $remMonths[] = $m;
+                }
+            }
+            if (!empty($remMonths)) {
+                $olderYearColumns[$oy] = $remMonths;
+            }
+        }
+
         $rows = [];
         foreach ($targetCustomers as $idx => $cust) {
-            $months = [];
+            $primaryMonths = [];
             for ($m = 1; $m <= 12; $m++) {
-                $ym = sprintf('%04d-%02d', $year, $m);
-                $months[$m] = !empty($paidMap[$cust->id][$ym]);
+                $ym = sprintf('%04d-%02d', $primaryYear, $m);
+                if (!empty($paidMap[$cust->id][$ym])) {
+                    $primaryMonths[$m] = 'paid';
+                } elseif ($primaryYear < $currentYear || ($primaryYear == $currentYear && $m <= $currentMonth)) {
+                    $primaryMonths[$m] = 'due';
+                } else {
+                    $primaryMonths[$m] = 'future';
+                }
             }
+
+            $olderMonths = [];
+            foreach ($olderYearColumns as $oy => $remMonths) {
+                foreach ($remMonths as $m) {
+                    $ym = sprintf('%04d-%02d', $oy, $m);
+                    $olderMonths[$oy][$m] = !empty($paidMap[$cust->id][$ym]) ? 'paid' : 'due';
+                }
+            }
+
             $rows[] = (object) [
                 'sno' => $idx + 1,
                 'customer_id' => $cust->id,
                 'client_name' => $cust->name,
                 'amount' => (float) $cust->monthly_service_charges,
-                'months' => $months,
+                'primary_months' => $primaryMonths,
+                'older_months' => $olderMonths,
             ];
         }
 
-        return view('tenant.reports.service_charges', compact('customersList', 'rows', 'year', 'customerId'));
+        $tenant = DB::table('tenants')->where('id', $tenantId)->first();
+
+        return view('tenant.reports.service_charges', compact(
+            'customersList', 'rows', 'selectedYears', 'primaryYear', 'olderYearColumns', 'monthNames', 'customerId', 'tenant'
+        ));
     }
 }

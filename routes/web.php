@@ -283,6 +283,10 @@ Route::middleware(['auth', 'tenant.scope'])->prefix('app')->name('tenant.')->gro
     Route::post('/users/{id}', [TenantUserController::class, 'update'])->name('users.update')->middleware('permission:users.manage');
     Route::post('/users/{id}/delete', [TenantUserController::class, 'destroy'])->name('users.destroy')->middleware('permission:users.manage');
 
+    Route::get('/delete-account', [TenantUserController::class, 'showDeleteAccount'])->name('delete-account');
+    Route::post('/delete-account', [TenantUserController::class, 'deleteOwnAccount'])->name('delete-account.confirm');
+
+
     Route::get('/roles', [TenantRoleController::class, 'index'])->name('roles.index')->middleware('permission:roles.manage');
     Route::get('/roles/create', [TenantRoleController::class, 'create'])->name('roles.create')->middleware('permission:roles.manage');
     Route::post('/roles', [TenantRoleController::class, 'store'])->name('roles.store')->middleware('permission:roles.manage');

@@ -57,7 +57,8 @@
                     <thead class="table-light">
                         <tr>
                             <th style="width: 50px;" class="text-center">#</th>
-                            <th style="width: 35%;">Received From (Party) <span class="text-danger">*</span></th>
+                            <th style="width: 30%;">Received From (Party) <span class="text-danger">*</span></th>
+                            <th style="width: 170px; display: none;" class="service-month-col">Service Month</th>
                             <th>Particulars / Notes</th>
                             <th style="width: 200px;" class="text-end">Amount (PKR) <span class="text-danger">*</span></th>
                             <th style="width: 60px;" class="text-center">Action</th>
@@ -75,7 +76,7 @@
                                         </optgroup>
                                         <optgroup label="Customers (Receivables)">
                                             @foreach($customers as $c)
-                                                <option value="{{ $c->id }}" data-type="customer" {{ ($item->party_type === 'customer' && $item->party_id == $c->id) ? 'selected' : '' }}>
+                                                <option value="{{ $c->id }}" data-type="customer" data-service-charge="{{ !empty($c->has_monthly_service_charges) ? (float)$c->monthly_service_charges : 0 }}" {{ ($item->party_type === 'customer' && $item->party_id == $c->id) ? 'selected' : '' }}>
                                                     {{ $c->name }} (Code: {{ $c->customer_code }}) — Debt: PKR {{ number_format($c->current_balance, 2) }}
                                                 </option>
                                             @endforeach
@@ -89,6 +90,12 @@
                                         </optgroup>
                                     </select>
                                     <input type="hidden" name="items[{{ $idx }}][party_type]" class="row-party-type" value="{{ $item->party_type ?: 'other' }}">
+                                </td>
+                                <td class="service-month-col" style="display: none;">
+                                    <div class="service-month-wrapper" style="display: {{ !empty($item->service_charge_month) ? 'block' : 'none' }};">
+                                        <input type="month" name="items[{{ $idx }}][service_charge_month]" class="form-control form-control-sm row-service-month" value="{{ $item->service_charge_month ?: date('Y-m') }}" {{ !empty($item->service_charge_month) ? '' : 'disabled' }}>
+                                    </div>
+                                    <span class="text-muted small service-month-na" style="display: {{ !empty($item->service_charge_month) ? 'none' : 'inline' }};">—</span>
                                 </td>
                                 <td>
                                     <input type="text" name="items[{{ $idx }}][notes]" class="form-control form-control-sm" value="{{ $item->notes }}" placeholder="Row particulars / description">
@@ -106,7 +113,7 @@
                     </tbody>
                     <tfoot class="table-light">
                         <tr>
-                            <td colspan="3" class="text-end fw-bold fs-6">Grand Total Amount:</td>
+                            <td colspan="3" class="text-end fw-bold fs-6" id="grandTotalLabel">Grand Total Amount:</td>
                             <td class="text-end fw-bold fs-5 text-success" id="grandTotalText">PKR {{ number_format($receipt->amount, 2) }}</td>
                             <td></td>
                         </tr>
@@ -172,7 +179,7 @@
                         </optgroup>
                         <optgroup label="Customers (Receivables)">
                             @foreach($customers as $c)
-                                <option value="{{ $c->id }}" data-type="customer">
+                                <option value="{{ $c->id }}" data-type="customer" data-service-charge="{{ !empty($c->has_monthly_service_charges) ? (float)$c->monthly_service_charges : 0 }}">
                                     {{ $c->name }} (Code: {{ $c->customer_code }}) — Debt: PKR {{ number_format($c->current_balance, 2) }}
                                 </option>
                             @endforeach
@@ -186,6 +193,12 @@
                         </optgroup>
                     </select>
                     <input type="hidden" name="items[${rowIndex}][party_type]" class="row-party-type" value="other">
+                </td>
+                <td class="service-month-col" style="display: none;">
+                    <div class="service-month-wrapper" style="display: none;">
+                        <input type="month" name="items[${rowIndex}][service_charge_month]" class="form-control form-control-sm row-service-month" value="{{ date('Y-m') }}" disabled>
+                    </div>
+                    <span class="text-muted small service-month-na">—</span>
                 </td>
                 <td>
                     <input type="text" name="items[${rowIndex}][notes]" class="form-control form-control-sm" placeholder="Row particulars / description">
@@ -207,6 +220,7 @@
             rowIndex++;
             updateRowNumbers();
             calculateTotal();
+            toggleServiceMonthColumn();
         });
 
         $(document).on('click', '.remove-row', function() {
@@ -214,6 +228,7 @@
                 $(this).closest('tr.voucher-row').remove();
                 updateRowNumbers();
                 calculateTotal();
+                toggleServiceMonthColumn();
             } else {
                 alert('At least one transaction line item is required.');
             }
@@ -221,6 +236,58 @@
 
         $(document).on('input keyup change', '.row-amount', function() {
             calculateTotal();
+        });
+
+        function toggleServiceMonthColumn() {
+            let anyServiceCharge = false;
+            $('#voucherItemsTable tbody tr.voucher-row').each(function() {
+                let $opt = $(this).find('.party-select option:selected');
+                if (($opt.data('type') === 'customer') && parseFloat($opt.data('service-charge') || 0) > 0) {
+                    anyServiceCharge = true;
+                }
+            });
+            if (anyServiceCharge) {
+                $('.service-month-col').show();
+                $('#grandTotalLabel').attr('colspan', 4);
+            } else {
+                $('.service-month-col').hide();
+                $('#grandTotalLabel').attr('colspan', 3);
+            }
+        }
+
+        $('#voucherItemsTable tbody tr.voucher-row').each(function() {
+            let $row = $(this);
+            let $opt = $row.find('.party-select option:selected');
+            if (($opt.data('type') === 'customer') && parseFloat($opt.data('service-charge') || 0) > 0) {
+                $row.find('.service-month-wrapper').show();
+                $row.find('.service-month-na').hide();
+                $row.find('.row-service-month').prop('disabled', false);
+            }
+        });
+        toggleServiceMonthColumn();
+
+        $(document).on('change', '.party-select', function() {
+            let $row = $(this).closest('tr.voucher-row');
+            let $opt = $(this).find('option:selected');
+            let pType = $opt.data('type') || 'other';
+            $row.find('.row-party-type').val(pType);
+
+            let svcCharge = parseFloat($opt.data('service-charge') || 0);
+            let $monthWrap = $row.find('.service-month-wrapper');
+            let $monthInput = $row.find('.row-service-month');
+
+            if (pType === 'customer' && svcCharge > 0) {
+                $row.find('.row-amount').val(svcCharge.toFixed(2));
+                $monthWrap.show();
+                $row.find('.service-month-na').hide();
+                $monthInput.prop('disabled', false);
+                calculateTotal();
+            } else {
+                $monthWrap.hide();
+                $row.find('.service-month-na').show();
+                $monthInput.prop('disabled', true);
+            }
+            toggleServiceMonthColumn();
         });
     });
 </script>
