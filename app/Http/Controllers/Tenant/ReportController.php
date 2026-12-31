@@ -539,6 +539,23 @@ class ReportController extends Controller
             $expQuery->where('e.branch_id', $branchId);
         }
         $expenseBreakdown = $expQuery->groupBy('eh.name')->get();
+
+        // Include Paid Staff Payroll Salaries in Operating Expenses breakdown
+        $payrollQuery = DB::table('hr_payroll_items')
+            ->where('tenant_id', $tenantId)
+            ->where('payment_status', 'paid')
+            ->whereBetween('paid_at', [$fromDate, $toDate]);
+        if ($branchId) {
+            $payrollQuery->where('branch_id', $branchId);
+        }
+        $payrollPaidTotal = (float)$payrollQuery->sum('net_salary');
+        if ($payrollPaidTotal > 0) {
+            $expenseBreakdown->push((object)[
+                'head_name' => 'Staff Salaries & Payroll (HR)',
+                'total_amount' => $payrollPaidTotal,
+            ]);
+        }
+
         $totalOperatingExpenses = (float)$expenseBreakdown->sum('total_amount');
 
         $netProfit = $grossProfit - $totalOperatingExpenses;

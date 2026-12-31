@@ -46,10 +46,15 @@
                 <div class="col-md-4">
                     <label class="form-label font-weight-bold">Account Status <span class="text-danger">*</span></label>
                     <select name="status" class="form-select" required>
+                        <option value="pending" {{ old('status', $tenant->status) == 'pending' ? 'selected' : '' }}>Pending Approval</option>
                         <option value="active" {{ old('status', $tenant->status) == 'active' ? 'selected' : '' }}>Active (Full Access)</option>
                         <option value="suspended" {{ old('status', $tenant->status) == 'suspended' ? 'selected' : '' }}>Suspended (Access Blocked)</option>
                         <option value="inactive" {{ old('status', $tenant->status) == 'inactive' ? 'selected' : '' }}>Inactive (Archived)</option>
                     </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label font-weight-bold">Subscription Expiry Date</label>
+                    <input type="date" name="subscription_expires_at" class="form-control" value="{{ old('subscription_expires_at', $tenant->subscription_expires_at ? \Carbon\Carbon::parse($tenant->subscription_expires_at)->format('Y-m-d') : '') }}">
                 </div>
                 <div class="col-md-4">
                     <label class="form-label font-weight-bold">Base Currency <span class="text-danger">*</span></label>

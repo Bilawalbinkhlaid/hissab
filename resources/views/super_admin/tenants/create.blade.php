@@ -52,11 +52,15 @@
                         <option value="AED">AED — UAE Dirham</option>
                     </select>
                 </div>
-                <div class="col-md-6">
+                <div class="col-md-4">
                     <label class="form-label font-weight-bold">STRN / NTN Tax Reg #</label>
                     <input type="text" name="tax_number" class="form-control" placeholder="e.g. 1234567-8" value="{{ old('tax_number') }}">
                 </div>
-                <div class="col-md-6">
+                <div class="col-md-4">
+                    <label class="form-label font-weight-bold">Subscription Expiry Date</label>
+                    <input type="date" name="subscription_expires_at" class="form-control" value="{{ old('subscription_expires_at', date('Y-m-d', strtotime('+1 year'))) }}">
+                </div>
+                <div class="col-md-4">
                     <label class="form-label font-weight-bold">Organization Logo</label>
                     <input type="file" name="logo" class="form-control" accept="image/*">
                     <div class="form-text text-muted">Upload PNG, JPG, or SVG logo file (Max 2MB).</div>

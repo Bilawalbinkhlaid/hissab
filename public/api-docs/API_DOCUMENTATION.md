@@ -1100,12 +1100,15 @@ Prohibited if linked to income records.
 - `GET /stock-ledger/valuation` — Product-wise & branch-wise cost/retail valuation breakdown
 
 ## 32. Reports Engine (`/reports/*`)
-All 19 reports support `start_date`, `end_date`, `branch_id`, and entity-specific filters:
+All 20 reports support `start_date`, `end_date`, `branch_id`, and entity-specific filters:
 - `GET /reports/sales`, `GET /reports/purchases`, `GET /reports/stock`, `GET /reports/profit-loss`
 - `GET /reports/customer-ledger`, `GET /reports/vendor-ledger`, `GET /reports/receivables`, `GET /reports/payables`
 - `GET /reports/cash-book`, `GET /reports/bank-book`, `GET /reports/product-ledger`
 - `GET /reports/expense-summary`, `GET /reports/expense-head`, `GET /reports/expenses`, `GET /reports/incomes`
 - `GET /reports/cash-receipts`, `GET /reports/cash-payments`, `GET /reports/bank-receipts`, `GET /reports/bank-payments`
+- `GET /reports/service-charges` — Monthly Service Charges Matrix Report (`?customer_id=`, `?years[]=2027&years[]=2026`, or `?year=`)
+
+*(Note: `POST /customers` & `PUT /customers/{id}` accept `has_monthly_service_charges` and `monthly_service_charges`. `POST /cash-receipts` & `PUT /cash-receipts/{id}` accept `items[].service_charge_month` in `YYYY-MM` format.)*
 
 ## 33. App Version & Force Update (`/app-version`)
 - `GET /app-version?platform=android&current_version=1.0.0` — Public endpoint for mobile splash screen to check `force_update`, `update_available`, `latest_version`, `min_supported_version`, and `store_url`.

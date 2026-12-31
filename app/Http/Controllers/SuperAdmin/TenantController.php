@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Support\Carbon;
 use App\Services\TenantService;
 use App\Services\AuditService;
 
@@ -39,6 +40,7 @@ class TenantController extends Controller
             'owner_name' => 'required|string|max:150',
             'owner_email' => 'required|email|unique:users,email',
             'owner_password' => 'required|string|min:6',
+            'subscription_expires_at' => 'nullable|date',
             'logo' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg,webp|max:2048',
         ]);
 
@@ -60,6 +62,8 @@ class TenantController extends Controller
             'logo' => $logoPath,
             'currency' => $request->currency,
             'date_format' => $request->date_format ?? 'Y-m-d',
+            'status' => 'active',
+            'subscription_expires_at' => $request->filled('subscription_expires_at') ? Carbon::parse($request->subscription_expires_at)->endOfDay() : null,
         ];
 
         $ownerData = [
@@ -112,7 +116,8 @@ class TenantController extends Controller
             'email' => 'required|email|max:150',
             'phone' => 'required|string|max:50',
             'currency' => 'required|string|max:10',
-            'status' => 'required|in:active,suspended,inactive',
+            'status' => 'required|in:pending,active,suspended,inactive',
+            'subscription_expires_at' => 'nullable|date',
             'logo' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg,webp|max:2048',
         ]);
 
@@ -127,6 +132,7 @@ class TenantController extends Controller
             'currency' => $request->currency,
             'date_format' => $request->date_format ?? 'Y-m-d',
             'status' => $request->status,
+            'subscription_expires_at' => $request->filled('subscription_expires_at') ? Carbon::parse($request->subscription_expires_at)->endOfDay() : null,
             'updated_at' => now(),
         ];
 
@@ -147,7 +153,7 @@ class TenantController extends Controller
     public function updateStatus(Request $request, $id)
     {
         $request->validate([
-            'status' => 'required|in:active,suspended,inactive',
+            'status' => 'required|in:pending,active,suspended,inactive',
         ]);
 
         DB::table('tenants')->where('id', $id)->update([
@@ -158,5 +164,27 @@ class TenantController extends Controller
         AuditService::log('update_status', 'tenants', $id, null, ['status' => $request->status]);
 
         return back()->with('success', 'Tenant status updated to ' . ucfirst($request->status));
+    }
+
+    public function approve(Request $request, $id)
+    {
+        $request->validate([
+            'subscription_expires_at' => 'required|date',
+        ]);
+
+        $tenant = DB::table('tenants')->where('id', $id)->first();
+        if (!$tenant) abort(404);
+
+        $expiry = Carbon::parse($request->subscription_expires_at)->endOfDay();
+
+        DB::table('tenants')->where('id', $id)->update([
+            'status' => 'active',
+            'subscription_expires_at' => $expiry,
+            'updated_at' => now(),
+        ]);
+
+        AuditService::log('approve', 'tenants', $id, ['status' => $tenant->status], ['status' => 'active', 'subscription_expires_at' => $expiry->toDateString()]);
+
+        return back()->with('success', "Organization '{$tenant->name}' approved and active until " . $expiry->format('d M Y') . '.');
     }
 }

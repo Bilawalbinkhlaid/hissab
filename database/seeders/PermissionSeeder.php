@@ -148,6 +148,15 @@ class PermissionSeeder extends Seeder
 
             ['name' => 'View System Audit Trail', 'slug' => 'audit_logs.view', 'module' => 'Administration'],
             ['name' => 'Manage Settings', 'slug' => 'settings.manage', 'module' => 'Administration'],
+
+            // 8. HR & Payroll
+            ['name' => 'View Employees Directory', 'slug' => 'hr.employees_view', 'module' => 'HR & Payroll'],
+            ['name' => 'Register & Manage Employees', 'slug' => 'hr.employees_manage', 'module' => 'HR & Payroll'],
+            ['name' => 'Manage Allowances & Deductions', 'slug' => 'hr.components_manage', 'module' => 'HR & Payroll'],
+            ['name' => 'View Payroll Sheets & Slips', 'slug' => 'hr.payroll_view', 'module' => 'HR & Payroll'],
+            ['name' => 'Generate Monthly Payroll', 'slug' => 'hr.payroll_generate', 'module' => 'HR & Payroll'],
+            ['name' => 'Disburse / Pay Salaries (Cash/Bank)', 'slug' => 'hr.payroll_pay', 'module' => 'HR & Payroll'],
+            ['name' => 'Delete / Reverse Payroll Runs', 'slug' => 'hr.payroll_delete', 'module' => 'HR & Payroll'],
         ];
 
         foreach ($permissions as $p) {

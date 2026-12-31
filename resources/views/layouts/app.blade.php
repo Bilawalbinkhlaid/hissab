@@ -17,6 +17,33 @@
     <link href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/select2-bootstrap-5-theme.min.css" rel="stylesheet" />
     <!-- Custom Modern Theme CSS -->
     <link rel="stylesheet" href="{{ asset('css/theme.css') }}?v={{ time() }}">
+    <style>
+        .swal2-container .swal2-select { display: none !important; }
+        .swal-expiry-popup {
+            border-radius: 20px !important;
+            padding: 0 !important;
+            overflow: hidden !important;
+            border: 1px solid rgba(245, 158, 11, 0.25) !important;
+            box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.35) !important;
+        }
+        .swal-expiry-popup .swal2-html-container {
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+        .swal-expiry-popup .swal2-actions {
+            padding: 0 24px 24px !important;
+            margin-top: 8px !important;
+        }
+        .swal-expiry-btn {
+            background: linear-gradient(135deg, #d97706 0%, #b45309 100%) !important;
+            border: none !important;
+            border-radius: 10px !important;
+            padding: 10px 28px !important;
+            font-weight: 700 !important;
+            font-size: 0.92rem !important;
+            box-shadow: 0 8px 18px rgba(217, 119, 6, 0.28) !important;
+        }
+    </style>
 
     @yield('styles')
 </head>
@@ -260,30 +287,41 @@
         </div>
     @endif
 
-    <!-- Reports & Analytics Directory -->
-    @if($authUser->hasPermission('reports.view'))
-        <div class="nav-item">
-            <a href="{{ route('tenant.reports.index') }}" class="nav-link {{ request()->routeIs('tenant.reports.*') ? 'active' : '' }}">
-                <i class="fa-solid fa-chart-line me-2 text-primary"></i>
-                <span>Reports & Analytics</span>
+    <!-- HR & Payroll Dropdown -->
+    @if($authUser->hasAnyPermission(['hr.employees_view', 'hr.employees_manage', 'hr.components_manage', 'hr.payroll_view', 'hr.payroll_generate']))
+        @php
+            $isHrActive = request()->routeIs('tenant.hr.*');
+        @endphp
+        <div class="nav-dropdown">
+            <a class="nav-link nav-toggle {{ $isHrActive ? 'active' : '' }}" data-bs-toggle="collapse" data-bs-target="#menuHrPayroll" aria-expanded="{{ $isHrActive ? 'true' : 'false' }}">
+                <span><i class="fa-solid fa-users-rectangle me-2"></i> HR &amp; Payroll</span>
+                <i class="fa-solid fa-chevron-right chevron-icon"></i>
             </a>
+            <div class="collapse {{ $isHrActive ? 'show' : '' }}" id="menuHrPayroll">
+                <div class="nav-sub-menu">
+                    @if($authUser->hasAnyPermission(['hr.employees_view', 'hr.employees_manage']))
+                        <a href="{{ route('tenant.hr.employees.index') }}" class="nav-link {{ request()->routeIs('tenant.hr.employees.index') || request()->routeIs('tenant.hr.employees.create') ? 'active' : '' }}">
+                            <i class="fa-solid fa-id-card-clip text-info me-1"></i> Employees Directory
+                        </a>
+                    @endif
+                    @if($authUser->hasPermission('hr.components_manage'))
+                        <a href="{{ route('tenant.hr.components.index') }}" class="nav-link {{ request()->routeIs('tenant.hr.components.*') ? 'active' : '' }}">
+                            <i class="fa-solid fa-sliders text-warning me-1"></i> Allowances &amp; Deductions
+                        </a>
+                    @endif
+                    @if($authUser->hasPermission('hr.payroll_generate'))
+                        <a href="{{ route('tenant.hr.payroll.create') }}" class="nav-link {{ request()->routeIs('tenant.hr.payroll.create') ? 'active' : '' }}">
+                            <i class="fa-solid fa-calculator text-success me-1"></i> Generate Payroll
+                        </a>
+                    @endif
+                    @if($authUser->hasPermission('hr.payroll_view'))
+                        <a href="{{ route('tenant.hr.payroll.index') }}" class="nav-link {{ request()->routeIs('tenant.hr.payroll.index') || request()->routeIs('tenant.hr.payroll.show') || request()->routeIs('tenant.hr.payroll.slip') ? 'active' : '' }}">
+                            <i class="fa-solid fa-file-invoice-dollar text-primary me-1"></i> Payroll Sheets &amp; Slips
+                        </a>
+                    @endif
+                </div>
+            </div>
         </div>
-        <div class="nav-item">
-            <a href="{{ route('tenant.privacy-policy') }}" class="nav-link {{ request()->routeIs('tenant.privacy-policy') ? 'active' : '' }}">
-                <i class="fa-solid fa-user-shield me-2 text-info"></i>
-                <span>Privacy Policy</span>
-            </a>
-        </div>
-
-        <div class="nav-item">
-    <a href="{{ route('tenant.delete-account') }}" class="nav-link {{ request()->routeIs('tenant.delete-account') ? 'active' : '' }}">
-        <i class="fa-solid fa-user-xmark me-2 text-danger"></i>
-        <span>Delete Account</span>
-    </a>
-</div>
-
-        
-
     @endif
 
     <!-- Administration Dropdown -->
@@ -332,6 +370,32 @@
             </div>
         </div>
     @endif
+
+    <!-- Reports & Analytics Directory -->
+    @if($authUser->hasPermission('reports.view'))
+        <div class="nav-item">
+            <a href="{{ route('tenant.reports.index') }}" class="nav-link {{ request()->routeIs('tenant.reports.*') ? 'active' : '' }}">
+                <i class="fa-solid fa-chart-line me-2 text-primary"></i>
+                <span>Reports & Analytics</span>
+            </a>
+        </div>
+    @endif
+
+    <!-- Privacy Policy -->
+    <div class="nav-item">
+        <a href="{{ route('tenant.privacy-policy') }}" class="nav-link {{ request()->routeIs('tenant.privacy-policy') ? 'active' : '' }}">
+            <i class="fa-solid fa-user-shield me-2 text-info"></i>
+            <span>Privacy Policy</span>
+        </a>
+    </div>
+
+    <!-- Delete Account -->
+    <div class="nav-item">
+        <a href="{{ route('tenant.delete-account') }}" class="nav-link {{ request()->routeIs('tenant.delete-account') ? 'active' : '' }}">
+            <i class="fa-solid fa-user-xmark me-2 text-danger"></i>
+            <span>Delete Account</span>
+        </a>
+    </div>
 
     <div class="nav-header">Session</div>
     <a href="#" onclick="event.preventDefault(); document.getElementById('logout-form').submit();" class="nav-link text-danger" data-title="Sign Out">
@@ -512,8 +576,9 @@
         // Project-wide Searchable Select2 Initialization
         window.initGlobalSelect2 = function(context) {
             let scope = context ? $(context) : $(document);
-            scope.find('select:not(.no-select2):not(.dataTables_length select)').each(function() {
+            scope.find('select:not(.no-select2):not(.dataTables_length select):not(.swal2-select):not(.swal2-container select)').each(function() {
                 let $select = $(this);
+                if ($select.closest('.swal2-container').length) return;
                 if ($select.hasClass("select2-hidden-accessible")) return;
 
                 let options = {
@@ -561,9 +626,11 @@
                 mutations.forEach(function(mutation) {
                     mutation.addedNodes.forEach(function(node) {
                         if (node.nodeType === 1) {
-                            if ($(node).is('select')) {
+                            if (node.classList && node.classList.contains('swal2-container')) return;
+                            if ($(node).closest('.swal2-container').length) return;
+                            if ($(node).is('select:not(.swal2-select)')) {
                                 window.initGlobalSelect2(node);
-                            } else if ($(node).find('select').length) {
+                            } else if ($(node).find('select:not(.swal2-select)').length) {
                                 window.initGlobalSelect2(node);
                             }
                         }
@@ -741,6 +808,86 @@
                 $('#globalSearchResults, #mobileGlobalSearchResults').hide();
             }
         });
+
+        function showExpiryPopup(expiryMsg) {
+            var ackNotice = function() {
+                fetch('{{ route('tenant.ack-expiry-notice') }}', {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                        'Accept': 'application/json'
+                    }
+                }).catch(function(){});
+            };
+            if (typeof Swal !== 'undefined') {
+                var esc = function(s) {
+                    return $('<div>').text(s || '').html();
+                };
+                var htmlBody = `
+                    <div style="background: linear-gradient(135deg, #013463 0%, #0f172a 100%); padding: 26px 24px 22px; color: #fff; text-align: center;">
+                        <div style="width: 58px; height: 58px; border-radius: 16px; background: rgba(245, 158, 11, 0.2); border: 1px solid rgba(251, 191, 36, 0.45); display: inline-flex; align-items: center; justify-content: center; margin-bottom: 12px;">
+                            <i class="fa-solid fa-hourglass-half" style="font-size: 1.6rem; color: #fbbf24;"></i>
+                        </div>
+                        <div style="font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; font-weight: 700; color: #fcd34d; margin-bottom: 4px;">
+                            Subscription Renewal Notice
+                        </div>
+                        <h4 style="margin: 0; font-weight: 800; font-size: 1.25rem; color: #ffffff;">Account Expiry Reminder</h4>
+                    </div>
+                    <div style="padding: 22px 26px 14px; text-align: center;">
+                        <p style="color: #334155; font-size: 0.96rem; line-height: 1.6; margin-bottom: 14px;">
+                            ${esc(expiryMsg)}
+                        </p>
+                        <div style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 12px; padding: 12px 14px; font-size: 0.83rem; color: #92400e; display: flex; align-items: center; justify-content: center; gap: 8px;">
+                            <i class="fa-solid fa-headset"></i>
+                            <span>Please reach out to your Hissab Administrator before expiration to avoid service interruption.</span>
+                        </div>
+                    </div>
+                `;
+                Swal.fire({
+                    html: htmlBody,
+                    width: 470,
+                    confirmButtonText: '<i class="fa-solid fa-check me-1"></i> I Understand',
+                    allowOutsideClick: false,
+                    customClass: {
+                        popup: 'swal-expiry-popup',
+                        confirmButton: 'swal-expiry-btn'
+                    },
+                    didOpen: function(popup) {
+                        $(popup).find('.swal2-select, .select2-container').remove();
+                        ackNotice();
+                    }
+                });
+            } else {
+                ackNotice();
+                alert('Account Expiry Reminder:\n\n' + expiryMsg);
+            }
+        }
+
+        @if(!empty($expiryWarningPopup))
+            showExpiryPopup(@json($expiryWarningPopup));
+        @endif
+
+        // Also check when date changes while user is already logged in (tab focus or midnight rollover)
+        (function() {
+            var loadedDate = new Date().toISOString().slice(0, 10);
+            var checkDateRollover = function() {
+                var today = new Date().toISOString().slice(0, 10);
+                if (today !== loadedDate) {
+                    loadedDate = today;
+                    fetch('{{ route('tenant.check-expiry-notice') }}', {
+                        headers: { 'Accept': 'application/json' }
+                    })
+                    .then(function(r) { return r.json(); })
+                    .then(function(data) {
+                        if (data && data.show && data.message) {
+                            showExpiryPopup(data.message);
+                        }
+                    }).catch(function(){});
+                }
+            };
+            window.addEventListener('focus', checkDateRollover);
+            setInterval(checkDateRollover, 300000);
+        })();
 
         @if(session('open_modal'))
             setTimeout(function() {

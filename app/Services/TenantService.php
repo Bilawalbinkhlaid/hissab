@@ -26,7 +26,8 @@ class TenantService
                 'tax_number' => $tenantData['tax_number'] ?? null,
                 'currency' => $tenantData['currency'] ?? 'PKR',
                 'date_format' => $tenantData['date_format'] ?? 'Y-m-d',
-                'status' => 'active',
+                'status' => $tenantData['status'] ?? 'active',
+                'subscription_expires_at' => $tenantData['subscription_expires_at'] ?? null,
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);

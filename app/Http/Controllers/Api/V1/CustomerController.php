@@ -189,6 +189,8 @@ class CustomerController extends BaseApiController
             'opening_balance_type' => 'nullable|in:debit,credit',
             'credit_limit' => 'nullable|numeric|min:0',
             'status' => 'nullable|in:active,inactive',
+            'has_monthly_service_charges' => 'nullable|boolean',
+            'monthly_service_charges' => 'nullable|numeric|min:0',
             'notes' => 'nullable|string',
         ]);
 
@@ -323,6 +325,8 @@ class CustomerController extends BaseApiController
             'opening_balance_type' => 'nullable|in:debit,credit',
             'credit_limit' => 'nullable|numeric|min:0',
             'status' => 'nullable|in:active,inactive',
+            'has_monthly_service_charges' => 'nullable|boolean',
+            'monthly_service_charges' => 'nullable|numeric|min:0',
             'notes' => 'nullable|string',
         ]);
 

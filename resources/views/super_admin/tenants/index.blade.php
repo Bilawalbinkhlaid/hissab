@@ -26,6 +26,7 @@
                         <th>Branches</th>
                         <th>Users</th>
                         <th>Status</th>
+                        <th>Expiry Date</th>
                         <th>Created</th>
                         <th class="text-end">Actions</th>
                     </tr>
@@ -50,9 +51,16 @@
                             <td><span class="badge bg-secondary">{{ $tenant->branch_count }} Branches</span></td>
                             <td><span class="badge bg-info text-dark">{{ $tenant->user_count }} Users</span></td>
                             <td>
-                                <span class="badge bg-{{ $tenant->status == 'active' ? 'success' : ($tenant->status == 'suspended' ? 'warning' : 'danger') }}">
+                                <span class="badge bg-{{ $tenant->status == 'active' ? 'success' : ($tenant->status == 'pending' ? 'info text-dark' : ($tenant->status == 'suspended' ? 'warning text-dark' : 'danger')) }}">
                                     {{ ucfirst($tenant->status) }}
                                 </span>
+                            </td>
+                            <td>
+                                @if(!empty($tenant->subscription_expires_at))
+                                    {{ \Carbon\Carbon::parse($tenant->subscription_expires_at)->format('Y-m-d') }}
+                                @else
+                                    <span class="text-muted small">Unlimited</span>
+                                @endif
                             </td>
                             <td>{{ \Carbon\Carbon::parse($tenant->created_at)->format('Y-m-d') }}</td>
                             <td class="text-end">
@@ -96,6 +104,7 @@
                                             <div class="mb-3">
                                                 <label class="form-label font-weight-bold">Account Status</label>
                                                 <select name="status" class="form-select">
+                                                    <option value="pending" {{ $tenant->status == 'pending' ? 'selected' : '' }}>Pending Approval</option>
                                                     <option value="active" {{ $tenant->status == 'active' ? 'selected' : '' }}>Active (Full Access)</option>
                                                     <option value="suspended" {{ $tenant->status == 'suspended' ? 'selected' : '' }}>Suspended (Access Blocked)</option>
                                                     <option value="inactive" {{ $tenant->status == 'inactive' ? 'selected' : '' }}>Inactive (Archived)</option>

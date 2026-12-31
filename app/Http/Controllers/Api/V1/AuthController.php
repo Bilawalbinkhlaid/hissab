@@ -59,10 +59,28 @@ class AuthController extends Controller
         $tenant = null;
         if (!$user->is_super_admin && $user->tenant_id) {
             $tenant = DB::table('tenants')->where('id', $user->tenant_id)->first();
-            if (!$tenant || $tenant->status !== 'active') {
+            if (!$tenant) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Organization record not found.',
+                ], 403);
+            }
+            if ($tenant->status === 'pending') {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Your organization account is pending Super Admin approval.',
+                ], 403);
+            }
+            if ($tenant->status !== 'active') {
                 return response()->json([
                     'success' => false,
                     'message' => 'Your organization account is currently suspended or inactive.',
+                ], 403);
+            }
+            if (!empty($tenant->subscription_expires_at) && Carbon::parse($tenant->subscription_expires_at)->endOfDay()->isPast()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Your organization subscription expired on ' . Carbon::parse($tenant->subscription_expires_at)->format('d M Y') . '. Please contact administrator.',
                 ], 403);
             }
         }
@@ -592,6 +610,9 @@ class AuthController extends Controller
         if ($hasPerm('settings.', 'users.', 'roles.', 'branches.', 'audit_logs.')) {
             $modules[] = 'settings';
         }
+        if ($hasPerm('hr.')) {
+            $modules[] = 'hr_payroll';
+        }
 
         // Granular boolean flags per module
         $modulePermissions = [
@@ -675,6 +696,15 @@ class AuthController extends Controller
                 'users' => $hasPerm('users.manage', 'users.view'),
                 'roles' => $hasPerm('roles.manage', 'roles.view'),
                 'audit_logs' => $hasPerm('audit_logs.view'),
+            ],
+            'hr_payroll' => [
+                'employees_view' => $hasPerm('hr.employees_view'),
+                'employees_manage' => $hasPerm('hr.employees_manage'),
+                'components_manage' => $hasPerm('hr.components_manage'),
+                'payroll_view' => $hasPerm('hr.payroll_view'),
+                'payroll_generate' => $hasPerm('hr.payroll_generate'),
+                'payroll_pay' => $hasPerm('hr.payroll_pay'),
+                'payroll_delete' => $hasPerm('hr.payroll_delete'),
             ],
         ];
 

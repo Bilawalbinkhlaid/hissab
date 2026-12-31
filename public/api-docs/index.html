@@ -822,14 +822,40 @@
             <a href="#stock-ledger-list" class="nav-link api-item"><span class="badge-method badge-get">GET</span><span>/stock-ledger</span></a>
             <a href="#stock-valuation" class="nav-link api-item"><span class="badge-method badge-get">GET</span><span>/stock-ledger/valuation</span></a>
 
-            <div class="nav-group-title">Reports Engine (19 Reports)</div>
+            <div class="nav-group-title">Reports Engine (20 Reports)</div>
             <a href="#reports-sales" class="nav-link api-item"><span class="badge-method badge-get">GET</span><span>/reports/sales</span></a>
+            <a href="#reports-service-charges" class="nav-link api-item"><span class="badge-method badge-get">GET</span><span>/reports/service-charges</span></a>
             <a href="#reports-purchases" class="nav-link api-item"><span class="badge-method badge-get">GET</span><span>/reports/purchases</span></a>
             <a href="#reports-stock" class="nav-link api-item"><span class="badge-method badge-get">GET</span><span>/reports/stock</span></a>
             <a href="#reports-ledgers" class="nav-link api-item"><span class="badge-method badge-get">GET</span><span>/reports/customer-ledger</span></a>
             <a href="#reports-books" class="nav-link api-item"><span class="badge-method badge-get">GET</span><span>/reports/cash-book</span></a>
             <a href="#reports-pnl" class="nav-link api-item"><span class="badge-method badge-get">GET</span><span>/reports/profit-loss</span></a>
             <a href="#reports-all" class="nav-link api-item"><span class="badge-method badge-get">GET</span><span>All 19 Report Endpoints</span></a>
+
+            <div class="nav-group-title">HR: Employees &amp; Setup</div>
+            <a href="#hr-emp-list" class="nav-link api-item"><span class="badge-method badge-get">GET</span><span>/hr/employees</span></a>
+            <a href="#hr-emp-create" class="nav-link api-item"><span class="badge-method badge-post">POST</span><span>/hr/employees</span></a>
+            <a href="#hr-emp-show" class="nav-link api-item"><span class="badge-method badge-get">GET</span><span>/hr/employees/{id}</span></a>
+            <a href="#hr-emp-update" class="nav-link api-item"><span class="badge-method badge-put">PUT</span><span>/hr/employees/{id}</span></a>
+            <a href="#hr-emp-delete" class="nav-link api-item"><span class="badge-method badge-delete">DEL</span><span>/hr/employees/{id}</span></a>
+            <a href="#hr-emp-setup" class="nav-link api-item"><span class="badge-method badge-post">POST</span><span>/hr/employees/{id}/setup</span></a>
+
+            <div class="nav-group-title">HR: Allowances &amp; Deductions</div>
+            <a href="#hr-comp-list" class="nav-link api-item"><span class="badge-method badge-get">GET</span><span>/hr/allowances-deductions</span></a>
+            <a href="#hr-comp-create" class="nav-link api-item"><span class="badge-method badge-post">POST</span><span>/hr/allowances-deductions</span></a>
+            <a href="#hr-comp-update" class="nav-link api-item"><span class="badge-method badge-put">PUT</span><span>/hr/allowances-deductions/{id}</span></a>
+            <a href="#hr-comp-delete" class="nav-link api-item"><span class="badge-method badge-delete">DEL</span><span>/hr/allowances-deductions/{id}</span></a>
+
+            <div class="nav-group-title">HR: Payroll &amp; Salary Slips</div>
+            <a href="#hr-pay-list" class="nav-link api-item"><span class="badge-method badge-get">GET</span><span>/hr/payroll</span></a>
+            <a href="#hr-pay-eligible" class="nav-link api-item"><span class="badge-method badge-get">GET</span><span>/hr/payroll/eligible-employees</span></a>
+            <a href="#hr-pay-create" class="nav-link api-item"><span class="badge-method badge-post">POST</span><span>/hr/payroll</span></a>
+            <a href="#hr-pay-show" class="nav-link api-item"><span class="badge-method badge-get">GET</span><span>/hr/payroll/{id}</span></a>
+            <a href="#hr-pay-all" class="nav-link api-item"><span class="badge-method badge-post">POST</span><span>/hr/payroll/{id}/pay-all</span></a>
+            <a href="#hr-pay-item" class="nav-link api-item"><span class="badge-method badge-post">POST</span><span>/hr/payroll-items/{itemId}/pay</span></a>
+            <a href="#hr-pay-reverse" class="nav-link api-item"><span class="badge-method badge-post">POST</span><span>/hr/payroll-items/{itemId}/reverse</span></a>
+            <a href="#hr-pay-slip" class="nav-link api-item"><span class="badge-method badge-get">GET</span><span>/hr/payroll-items/{itemId}/slip</span></a>
+            <a href="#hr-pay-delete" class="nav-link api-item"><span class="badge-method badge-delete">DEL</span><span>/hr/payroll/{id}</span></a>
 
             <div class="nav-group-title">Upcoming Roadmap</div>
             <a href="#roadmap" class="nav-link"><i class="fa-solid fa-layer-group"></i> Next APIs</a>
@@ -1725,6 +1751,8 @@
   "opening_balance": 15000.00,
   "opening_balance_type": "debit",
   "credit_limit": 100000.00,
+  "has_monthly_service_charges": true,
+  "monthly_service_charges": 5000.00,
   "status": "active",
   "notes": "Key wholesale buyer"
 }</code></pre>
@@ -2596,8 +2624,9 @@
     {
       "party_type": "customer",
       "party_id": 7,
-      "amount": 10000,
-      "notes": "Partial recovery"
+      "amount": 5000,
+      "service_charge_month": "2026-12",
+      "notes": "Monthly service charges for Dec 2026"
     }
   ]
 }</code></pre>
@@ -3396,6 +3425,245 @@
                         <li><code>GET /reports/bank-payments</code> — Bank Payments (BPV) Report</li>
                     </ul>
                 </div>
+            </div>
+
+            <div class="endpoint-card" id="reports-service-charges">
+                <div class="endpoint-header"><div class="endpoint-title-group"><span class="badge-method badge-get">GET</span><span class="endpoint-url">/reports/service-charges</span><span class="auth-badge auth-bearer"><i class="fa-solid fa-lock"></i> Bearer Token</span></div><button class="btn-copy-url" onclick="copyText('http://localhost/hissab/api/v1/reports/service-charges', this)"><i class="fa-regular fa-copy"></i> Copy URL</button></div>
+                <div class="endpoint-body">
+                    <p class="endpoint-summary">Monthly Service Charges Matrix Report (Multi-Year + Remaining Months). Supports optional <code>?customer_id=</code> (default: All Customers) and <code>?years[]=2027&amp;years[]=2026</code> (or <code>?year=2026</code>). Returns <code>rows</code> with <code>primary_months</code> (1–12: <code>paid</code>, <code>due</code>, <code>future</code>) and <code>older_months</code> for unpaid remaining months in prior years.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 31. HR & PAYROLL: EMPLOYEES & PAYROLL SETUP -->
+        <section class="doc-section" id="hr-employees-section">
+            <div class="section-header">
+                <i class="fa-solid fa-users-rectangle text-primary"></i>
+                <h2>HR Module: Employees &amp; Payroll Setup</h2>
+            </div>
+            <p class="section-desc">
+                Register employees, configure basic salaries, assign default Cash In Hand or Bank Account transfer mode, and customize recurring Allowances &amp; Deductions per employee.
+            </p>
+
+            <div class="endpoint-card" id="hr-emp-list">
+                <div class="endpoint-header"><div class="endpoint-title-group"><span class="badge-method badge-get">GET</span><span class="endpoint-url">/hr/employees</span><span class="auth-badge auth-bearer"><i class="fa-solid fa-lock"></i> Bearer Token</span></div><button class="btn-copy-url" onclick="copyText('http://localhost/hissab/api/v1/hr/employees', this)"><i class="fa-regular fa-copy"></i> Copy URL</button></div>
+                <div class="endpoint-body"><p class="endpoint-summary">Paginated list of employees with live computed <code>total_allowances</code>, <code>total_deductions</code>, <code>gross_salary</code>, <code>net_salary</code>, and default <code>payment_mode</code> (<code>cash</code> / <code>bank</code>). Supports <code>?search=</code>, <code>?status=active|inactive</code>, <code>?payment_mode=cash|bank</code>, <code>?branch_id=</code>, and <code>?all=true</code>.</p></div>
+            </div>
+
+            <div class="endpoint-card" id="hr-emp-create">
+                <div class="endpoint-header"><div class="endpoint-title-group"><span class="badge-method badge-post">POST</span><span class="endpoint-url">/hr/employees</span><span class="auth-badge auth-bearer"><i class="fa-solid fa-lock"></i> Bearer Token</span></div><button class="btn-copy-url" onclick="copyText('http://localhost/hissab/api/v1/hr/employees', this)"><i class="fa-regular fa-copy"></i> Copy URL</button></div>
+                <div class="endpoint-body">
+                    <p class="endpoint-summary">Registers a new employee (auto-generates <code>EMP-00001</code> code) with base package, default salary transfer mode (<code>cash</code> or <code>bank</code>), and optional initial allowances/deductions.</p>
+                    <div class="code-box">
+                        <div class="code-box-header"><span style="font-size: 0.75rem; color: #94a3b8; font-weight: 600;">Request Body (JSON)</span><button class="btn-copy-code" onclick="copyCode(this)"><i class="fa-regular fa-copy"></i> Copy</button></div>
+                        <pre><code>{
+  "name": "Muhammad Usman",
+  "father_name": "Abdul Rehman",
+  "phone": "03001234567",
+  "cnic": "35201-1234567-1",
+  "branch_id": 1,
+  "department": "Sales",
+  "designation": "Cashier",
+  "joining_date": "2026-12-01",
+  "employment_type": "full_time",
+  "basic_salary": 45000,
+  "payment_mode": "bank",
+  "default_account_id": 4,
+  "bank_name": "Meezan Bank",
+  "bank_account_title": "Muhammad Usman",
+  "bank_account_number": "PK12MEZN0001234567",
+  "components": [
+    { "pay_component_id": 1, "calculation_type": "fixed", "amount_or_rate": 5000 },
+    { "pay_component_id": 5, "calculation_type": "fixed", "amount_or_rate": 1000 }
+  ]
+}</code></pre>
+                    </div>
+                </div>
+            </div>
+
+            <div class="endpoint-card" id="hr-emp-show">
+                <div class="endpoint-header"><div class="endpoint-title-group"><span class="badge-method badge-get">GET</span><span class="endpoint-url">/hr/employees/{id}</span><span class="auth-badge auth-bearer"><i class="fa-solid fa-lock"></i> Bearer Token</span></div><button class="btn-copy-url" onclick="copyText('http://localhost/hissab/api/v1/hr/employees/1', this)"><i class="fa-regular fa-copy"></i> Copy URL</button></div>
+                <div class="endpoint-body"><p class="endpoint-summary">Returns employee profile along with full <code>payroll_setup</code> breakdown (<code>items</code>, <code>total_allowances</code>, <code>total_deductions</code>, <code>net_salary</code>).</p></div>
+            </div>
+
+            <div class="endpoint-card" id="hr-emp-update">
+                <div class="endpoint-header"><div class="endpoint-title-group"><span class="badge-method badge-put">PUT</span><span class="endpoint-url">/hr/employees/{id}</span><span class="auth-badge auth-bearer"><i class="fa-solid fa-lock"></i> Bearer Token</span></div><button class="btn-copy-url" onclick="copyText('http://localhost/hissab/api/v1/hr/employees/1', this)"><i class="fa-regular fa-copy"></i> Copy URL</button></div>
+                <div class="endpoint-body"><p class="endpoint-summary">Updates employee personal profile, designation, branch, bank account info, basic salary, and default salary transfer mode.</p></div>
+            </div>
+
+            <div class="endpoint-card" id="hr-emp-delete">
+                <div class="endpoint-header"><div class="endpoint-title-group"><span class="badge-method badge-delete">DELETE</span><span class="endpoint-url">/hr/employees/{id}</span><span class="auth-badge auth-bearer"><i class="fa-solid fa-lock"></i> Bearer Token</span></div><button class="btn-copy-url" onclick="copyText('http://localhost/hissab/api/v1/hr/employees/1', this)"><i class="fa-regular fa-copy"></i> Copy URL</button></div>
+                <div class="endpoint-body"><p class="endpoint-summary">Deletes employee if no payroll slips exist; otherwise safely sets status to <code>inactive</code>.</p></div>
+            </div>
+
+            <div class="endpoint-card" id="hr-emp-setup">
+                <div class="endpoint-header"><div class="endpoint-title-group"><span class="badge-method badge-post">POST</span><span class="endpoint-url">/hr/employees/{id}/setup</span><span class="auth-badge auth-bearer"><i class="fa-solid fa-lock"></i> Bearer Token</span></div><button class="btn-copy-url" onclick="copyText('http://localhost/hissab/api/v1/hr/employees/1/setup', this)"><i class="fa-regular fa-copy"></i> Copy URL</button></div>
+                <div class="endpoint-body">
+                    <p class="endpoint-summary">Also supports <code>GET</code> to read setup and <code>POST</code>/<code>PUT</code> to save Basic Salary, Transfer Mode (<code>cash</code> / <code>bank</code>), default company Cash/Bank Account, and recurring Allowances &amp; Deductions (<code>fixed</code> PKR or <code>percentage</code> of Basic Salary).</p>
+                    <div class="code-box">
+                        <div class="code-box-header"><span style="font-size: 0.75rem; color: #94a3b8; font-weight: 600;">Request Body (JSON)</span><button class="btn-copy-code" onclick="copyCode(this)"><i class="fa-regular fa-copy"></i> Copy</button></div>
+                        <pre><code>{
+  "basic_salary": 50000,
+  "payment_mode": "cash",
+  "default_account_id": 3,
+  "items": [
+    { "pay_component_id": 1, "calculation_type": "fixed", "amount_or_rate": 10000 },
+    { "pay_component_id": 2, "calculation_type": "percentage", "amount_or_rate": 10 },
+    { "pay_component_id": 5, "calculation_type": "fixed", "amount_or_rate": 2000 }
+  ]
+}</code></pre>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 32. HR MODULE: ALLOWANCES & DEDUCTIONS -->
+        <section class="doc-section" id="hr-components-section">
+            <div class="section-header">
+                <i class="fa-solid fa-sliders text-primary"></i>
+                <h2>HR Module: Allowances &amp; Deductions</h2>
+            </div>
+            <p class="section-desc">
+                Manage Allowance (+) and Deduction (-) heads used in employee salary setups and monthly payroll generation.
+            </p>
+
+            <div class="endpoint-card" id="hr-comp-list">
+                <div class="endpoint-header"><div class="endpoint-title-group"><span class="badge-method badge-get">GET</span><span class="endpoint-url">/hr/allowances-deductions</span><span class="auth-badge auth-bearer"><i class="fa-solid fa-lock"></i> Bearer Token</span></div><button class="btn-copy-url" onclick="copyText('http://localhost/hissab/api/v1/hr/allowances-deductions', this)"><i class="fa-regular fa-copy"></i> Copy URL</button></div>
+                <div class="endpoint-body"><p class="endpoint-summary">Lists all allowance and deduction components. Supports <code>?type=allowance|deduction</code> and <code>?status=active|inactive</code>.</p></div>
+            </div>
+
+            <div class="endpoint-card" id="hr-comp-create">
+                <div class="endpoint-header"><div class="endpoint-title-group"><span class="badge-method badge-post">POST</span><span class="endpoint-url">/hr/allowances-deductions</span><span class="auth-badge auth-bearer"><i class="fa-solid fa-lock"></i> Bearer Token</span></div><button class="btn-copy-url" onclick="copyText('http://localhost/hissab/api/v1/hr/allowances-deductions', this)"><i class="fa-regular fa-copy"></i> Copy URL</button></div>
+                <div class="endpoint-body">
+                    <div class="code-box">
+                        <div class="code-box-header"><span style="font-size: 0.75rem; color: #94a3b8; font-weight: 600;">Request Body (JSON)</span><button class="btn-copy-code" onclick="copyCode(this)"><i class="fa-regular fa-copy"></i> Copy</button></div>
+                        <pre><code>{
+  "name": "Conveyance Allowance",
+  "type": "allowance",
+  "calculation_type": "fixed",
+  "default_value": 4000,
+  "status": "active"
+}</code></pre>
+                    </div>
+                </div>
+            </div>
+
+            <div class="endpoint-card" id="hr-comp-update">
+                <div class="endpoint-header"><div class="endpoint-title-group"><span class="badge-method badge-put">PUT</span><span class="endpoint-url">/hr/allowances-deductions/{id}</span><span class="auth-badge auth-bearer"><i class="fa-solid fa-lock"></i> Bearer Token</span></div><button class="btn-copy-url" onclick="copyText('http://localhost/hissab/api/v1/hr/allowances-deductions/1', this)"><i class="fa-regular fa-copy"></i> Copy URL</button></div>
+                <div class="endpoint-body"><p class="endpoint-summary">Updates an Allowance or Deduction head.</p></div>
+            </div>
+
+            <div class="endpoint-card" id="hr-comp-delete">
+                <div class="endpoint-header"><div class="endpoint-title-group"><span class="badge-method badge-delete">DELETE</span><span class="endpoint-url">/hr/allowances-deductions/{id}</span><span class="auth-badge auth-bearer"><i class="fa-solid fa-lock"></i> Bearer Token</span></div><button class="btn-copy-url" onclick="copyText('http://localhost/hissab/api/v1/hr/allowances-deductions/1', this)"><i class="fa-regular fa-copy"></i> Copy URL</button></div>
+                <div class="endpoint-body"><p class="endpoint-summary">Deletes an Allowance or Deduction head.</p></div>
+            </div>
+        </section>
+
+        <!-- 33. HR MODULE: PAYROLL GENERATION, SHEET, DISBURSEMENT & SLIPS -->
+        <section class="doc-section" id="hr-payroll-section">
+            <div class="section-header">
+                <i class="fa-solid fa-file-invoice-dollar text-primary"></i>
+                <h2>HR Module: Generate Payroll, Payroll Sheet &amp; Salary Slips</h2>
+            </div>
+            <p class="section-desc">
+                Generate monthly payroll runs, review Payroll Sheets, disburse salaries via <strong>Cash</strong> (deducts from Cash In Hand) or <strong>Bank</strong> (deducts from selected Bank Account), and view itemized Salary Slips. All disbursements update Cash Book, Bank Book, and Profit &amp; Loss automatically.
+            </p>
+
+            <div class="endpoint-card" id="hr-pay-list">
+                <div class="endpoint-header"><div class="endpoint-title-group"><span class="badge-method badge-get">GET</span><span class="endpoint-url">/hr/payroll</span><span class="auth-badge auth-bearer"><i class="fa-solid fa-lock"></i> Bearer Token</span></div><button class="btn-copy-url" onclick="copyText('http://localhost/hissab/api/v1/hr/payroll', this)"><i class="fa-regular fa-copy"></i> Copy URL</button></div>
+                <div class="endpoint-body"><p class="endpoint-summary">Paginated list of generated monthly payroll sheets. Supports <code>?payroll_month=YYYY-MM</code>, <code>?branch_id=</code>, and <code>?status=draft|partial|paid</code>.</p></div>
+            </div>
+
+            <div class="endpoint-card" id="hr-pay-eligible">
+                <div class="endpoint-header"><div class="endpoint-title-group"><span class="badge-method badge-get">GET</span><span class="endpoint-url">/hr/payroll/eligible-employees</span><span class="auth-badge auth-bearer"><i class="fa-solid fa-lock"></i> Bearer Token</span></div><button class="btn-copy-url" onclick="copyText('http://localhost/hissab/api/v1/hr/payroll/eligible-employees?payroll_month=2026-12', this)"><i class="fa-regular fa-copy"></i> Copy URL</button></div>
+                <div class="endpoint-body"><p class="endpoint-summary">Loads active employees with their recurring salary setup breakdown and flags whether payroll for <code>payroll_month</code> has already been generated.</p></div>
+            </div>
+
+            <div class="endpoint-card" id="hr-pay-create">
+                <div class="endpoint-header"><div class="endpoint-title-group"><span class="badge-method badge-post">POST</span><span class="endpoint-url">/hr/payroll</span><span class="auth-badge auth-bearer"><i class="fa-solid fa-lock"></i> Bearer Token</span></div><button class="btn-copy-url" onclick="copyText('http://localhost/hissab/api/v1/hr/payroll', this)"><i class="fa-regular fa-copy"></i> Copy URL</button></div>
+                <div class="endpoint-body">
+                    <p class="endpoint-summary">Generates a monthly payroll sheet. Set <code>"pay_now": true</code> to immediately deduct net salaries from each employee's selected Cash In Hand or Bank Account, or <code>false</code> to save as Draft.</p>
+                    <div class="code-box">
+                        <div class="code-box-header"><span style="font-size: 0.75rem; color: #94a3b8; font-weight: 600;">Request Body (JSON)</span><button class="btn-copy-code" onclick="copyCode(this)"><i class="fa-regular fa-copy"></i> Copy</button></div>
+                        <pre><code>{
+  "payroll_month": "2026-12",
+  "payment_date": "2026-12-31",
+  "branch_id": 1,
+  "pay_now": true,
+  "notes": "December 2026 Salaries",
+  "employees": [
+    {
+      "employee_id": 1,
+      "basic_salary": 50000,
+      "extra_allowance": 2000,
+      "extra_deduction": 0,
+      "payment_mode": "cash",
+      "account_id": 3
+    },
+    {
+      "employee_id": 2,
+      "basic_salary": 45000,
+      "extra_allowance": 0,
+      "extra_deduction": 500,
+      "payment_mode": "bank",
+      "account_id": 4,
+      "payment_ref": "IBFT-99881"
+    }
+  ]
+}</code></pre>
+                    </div>
+                </div>
+            </div>
+
+            <div class="endpoint-card" id="hr-pay-show">
+                <div class="endpoint-header"><div class="endpoint-title-group"><span class="badge-method badge-get">GET</span><span class="endpoint-url">/hr/payroll/{id}</span><span class="auth-badge auth-bearer"><i class="fa-solid fa-lock"></i> Bearer Token</span></div><button class="btn-copy-url" onclick="copyText('http://localhost/hissab/api/v1/hr/payroll/1', this)"><i class="fa-regular fa-copy"></i> Copy URL</button></div>
+                <div class="endpoint-body"><p class="endpoint-summary">Returns full Payroll Sheet summary plus all employee items and itemized allowances/deductions.</p></div>
+            </div>
+
+            <div class="endpoint-card" id="hr-pay-all">
+                <div class="endpoint-header"><div class="endpoint-title-group"><span class="badge-method badge-post">POST</span><span class="endpoint-url">/hr/payroll/{id}/pay-all</span><span class="auth-badge auth-bearer"><i class="fa-solid fa-lock"></i> Bearer Token</span></div><button class="btn-copy-url" onclick="copyText('http://localhost/hissab/api/v1/hr/payroll/1/pay-all', this)"><i class="fa-regular fa-copy"></i> Copy URL</button></div>
+                <div class="endpoint-body">
+                    <p class="endpoint-summary">Disburses all remaining unpaid salary slips on a payroll sheet. Use <code>batch_mode: "employee_default" | "cash" | "bank"</code> (provide <code>account_id</code> when overriding with cash/bank).</p>
+                    <div class="code-box">
+                        <div class="code-box-header"><span style="font-size: 0.75rem; color: #94a3b8; font-weight: 600;">Request Body (JSON)</span><button class="btn-copy-code" onclick="copyCode(this)"><i class="fa-regular fa-copy"></i> Copy</button></div>
+                        <pre><code>{
+  "paid_date": "2026-12-31",
+  "batch_mode": "employee_default",
+  "payment_ref": "SAL-DEC-2026"
+}</code></pre>
+                    </div>
+                </div>
+            </div>
+
+            <div class="endpoint-card" id="hr-pay-item">
+                <div class="endpoint-header"><div class="endpoint-title-group"><span class="badge-method badge-post">POST</span><span class="endpoint-url">/hr/payroll-items/{itemId}/pay</span><span class="auth-badge auth-bearer"><i class="fa-solid fa-lock"></i> Bearer Token</span></div><button class="btn-copy-url" onclick="copyText('http://localhost/hissab/api/v1/hr/payroll-items/1/pay', this)"><i class="fa-regular fa-copy"></i> Copy URL</button></div>
+                <div class="endpoint-body">
+                    <p class="endpoint-summary">Pays an individual employee salary slip and atomically deducts Net Salary from Cash In Hand (when <code>payment_mode = "cash"</code>) or selected Bank Account (when <code>payment_mode = "bank"</code>).</p>
+                    <div class="code-box">
+                        <div class="code-box-header"><span style="font-size: 0.75rem; color: #94a3b8; font-weight: 600;">Request Body (JSON)</span><button class="btn-copy-code" onclick="copyCode(this)"><i class="fa-regular fa-copy"></i> Copy</button></div>
+                        <pre><code>{
+  "payment_mode": "bank",
+  "account_id": 4,
+  "paid_date": "2026-12-31",
+  "payment_ref": "CHQ-55201"
+}</code></pre>
+                    </div>
+                </div>
+            </div>
+
+            <div class="endpoint-card" id="hr-pay-reverse">
+                <div class="endpoint-header"><div class="endpoint-title-group"><span class="badge-method badge-post">POST</span><span class="endpoint-url">/hr/payroll-items/{itemId}/reverse</span><span class="auth-badge auth-bearer"><i class="fa-solid fa-lock"></i> Bearer Token</span></div><button class="btn-copy-url" onclick="copyText('http://localhost/hissab/api/v1/hr/payroll-items/1/reverse', this)"><i class="fa-regular fa-copy"></i> Copy URL</button></div>
+                <div class="endpoint-body"><p class="endpoint-summary">Reverses a paid salary slip, restoring the deducted Cash In Hand or Bank Account balance and removing the accounting ledger entry.</p></div>
+            </div>
+
+            <div class="endpoint-card" id="hr-pay-slip">
+                <div class="endpoint-header"><div class="endpoint-title-group"><span class="badge-method badge-get">GET</span><span class="endpoint-url">/hr/payroll-items/{itemId}/slip</span><span class="auth-badge auth-bearer"><i class="fa-solid fa-lock"></i> Bearer Token</span></div><button class="btn-copy-url" onclick="copyText('http://localhost/hissab/api/v1/hr/payroll-items/1/slip', this)"><i class="fa-regular fa-copy"></i> Copy URL</button></div>
+                <div class="endpoint-body"><p class="endpoint-summary">Returns printable Salary Slip payload containing company details, employee info, payment mode/account, itemized <code>allowances[]</code>, itemized <code>deductions[]</code>, and <code>net_salary</code>.</p></div>
+            </div>
+
+            <div class="endpoint-card" id="hr-pay-delete">
+                <div class="endpoint-header"><div class="endpoint-title-group"><span class="badge-method badge-delete">DELETE</span><span class="endpoint-url">/hr/payroll/{id}</span><span class="auth-badge auth-bearer"><i class="fa-solid fa-lock"></i> Bearer Token</span></div><button class="btn-copy-url" onclick="copyText('http://localhost/hissab/api/v1/hr/payroll/1', this)"><i class="fa-regular fa-copy"></i> Copy URL</button></div>
+                <div class="endpoint-body"><p class="endpoint-summary">Deletes a payroll run and safely restores any Cash/Bank balances deducted by its paid slips.</p></div>
             </div>
         </section>
 

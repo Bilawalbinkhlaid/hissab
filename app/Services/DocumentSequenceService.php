@@ -23,6 +23,7 @@ class DocumentSequenceService
             'bank_payment' => 'BP-',
             'expense' => 'EXP-',
             'stock_transfer' => 'ST-',
+            'payroll' => 'PAY-',
         ];
 
         $prefix = $customPrefix ?: ($defaultPrefixes[$documentType] ?? strtoupper($documentType) . '-');

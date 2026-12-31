@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Carbon;
 
 class LoginController extends Controller
 {
@@ -40,9 +41,21 @@ class LoginController extends Controller
 
             if (!$user->is_super_admin && $user->tenant_id) {
                 $tenant = DB::table('tenants')->where('id', $user->tenant_id)->first();
-                if (!$tenant || $tenant->status !== 'active') {
+                if (!$tenant) {
+                    Auth::logout();
+                    return back()->withErrors(['email' => 'Organization record not found.']);
+                }
+                if ($tenant->status === 'pending') {
+                    Auth::logout();
+                    return back()->withErrors(['email' => 'Your organization account is pending Super Admin approval. You will be able to sign in once approved.']);
+                }
+                if ($tenant->status !== 'active') {
                     Auth::logout();
                     return back()->withErrors(['email' => 'Your organization account is currently suspended or inactive.']);
+                }
+                if (!empty($tenant->subscription_expires_at) && Carbon::parse($tenant->subscription_expires_at)->endOfDay()->isPast()) {
+                    Auth::logout();
+                    return back()->withErrors(['email' => 'Your organization subscription expired on ' . Carbon::parse($tenant->subscription_expires_at)->format('d M Y') . '. Please contact administrator to renew.']);
                 }
 
                 Session::put('active_branch_id', $user->branch_id);

@@ -448,7 +448,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n    \"name\": \"Ali Enterprises\",\n    \"phone\": \"03001234567\",\n    \"customer_type\": \"retail\",\n    \"contact_person\": \"Ali Raza\",\n    \"alt_phone\": \"03217654321\",\n    \"email\": \"ali@example.com\",\n    \"city\": \"Lahore\",\n    \"address\": \"Shop 12, Main Market\",\n    \"cnic_tax_no\": \"35201-1234567-1\",\n    \"opening_balance\": 15000,\n    \"opening_balance_type\": \"debit\",\n    \"credit_limit\": 50000,\n    \"status\": \"active\",\n    \"notes\": \"Trusted retail customer\"\n}"
+                            "raw": "{\n    \"name\": \"Ali Enterprises\",\n    \"phone\": \"03001234567\",\n    \"customer_type\": \"retail\",\n    \"contact_person\": \"Ali Raza\",\n    \"alt_phone\": \"03217654321\",\n    \"email\": \"ali@example.com\",\n    \"city\": \"Lahore\",\n    \"address\": \"Shop 12, Main Market\",\n    \"cnic_tax_no\": \"35201-1234567-1\",\n    \"opening_balance\": 15000,\n    \"opening_balance_type\": \"debit\",\n    \"credit_limit\": 50000,\n    \"status\": \"active\",\n    \"notes\": \"Trusted retail customer\",\n    \"has_monthly_service_charges\": true,\n    \"monthly_service_charges\": 5000\n}"
                         },
                         "url": {
                             "raw": "{{baseUrl}}/customers",
@@ -524,7 +524,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n    \"name\": \"Ali Enterprises (Updated)\",\n    \"phone\": \"03001234567\",\n    \"customer_type\": \"wholesale\",\n    \"city\": \"Lahore\",\n    \"opening_balance\": 20000,\n    \"opening_balance_type\": \"debit\",\n    \"status\": \"active\"\n}"
+                            "raw": "{\n    \"name\": \"Ali Enterprises (Updated)\",\n    \"phone\": \"03001234567\",\n    \"customer_type\": \"wholesale\",\n    \"city\": \"Lahore\",\n    \"opening_balance\": 20000,\n    \"opening_balance_type\": \"debit\",\n    \"status\": \"active\",\n    \"has_monthly_service_charges\": true,\n    \"monthly_service_charges\": 5000\n}"
                         },
                         "url": {
                             "raw": "{{baseUrl}}/customers/1",
@@ -1775,7 +1775,7 @@
                                 "3"
                             ]
                         },
-                        "description": "PROHIBITED — always returns 400. The primary cash account cannot be deleted."
+                        "description": "PROHIBITED \u2014 always returns 400. The primary cash account cannot be deleted."
                     }
                 }
             ]
@@ -2638,7 +2638,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n    \"account_id\": 3,\n    \"receipt_date\": \"2026-12-03\",\n    \"notes\": \"Cash received from customer\",\n    \"items\": [\n        {\n            \"party_type\": \"customer\",\n            \"party_id\": 7,\n            \"amount\": 10000,\n            \"notes\": \"Partial recovery\"\n        }\n    ]\n}"
+                            "raw": "{\n    \"account_id\": 3,\n    \"receipt_date\": \"2026-12-03\",\n    \"notes\": \"Cash received from customer\",\n    \"items\": [\n        {\n            \"party_type\": \"customer\",\n            \"party_id\": 7,\n            \"amount\": 10000,\n            \"notes\": \"Partial recovery\",\n            \"service_charge_month\": \"2026-12\"\n        }\n    ]\n}"
                         },
                         "url": {
                             "raw": "{{baseUrl}}/cash-receipts",
@@ -2714,7 +2714,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n    \"account_id\": 3,\n    \"receipt_date\": \"2026-12-03\",\n    \"notes\": \"Updated cash receipt\",\n    \"items\": [\n        {\n            \"party_type\": \"customer\",\n            \"party_id\": 7,\n            \"amount\": 12000,\n            \"notes\": \"Updated recovery\"\n        }\n    ]\n}"
+                            "raw": "{\n    \"account_id\": 3,\n    \"receipt_date\": \"2026-12-03\",\n    \"notes\": \"Updated cash receipt\",\n    \"items\": [\n        {\n            \"party_type\": \"customer\",\n            \"party_id\": 7,\n            \"amount\": 12000,\n            \"notes\": \"Updated recovery\",\n            \"service_charge_month\": \"2026-12\"\n        }\n    ]\n}"
                         },
                         "url": {
                             "raw": "{{baseUrl}}/cash-receipts/1",
@@ -5388,7 +5388,7 @@
             ]
         },
         {
-            "name": "30. Reports Engine (19 Reports)",
+            "name": "30. Reports Engine (20 Reports)",
             "item": [
                 {
                     "name": "30.1 Sales Report",
@@ -6016,6 +6016,46 @@
                             ]
                         }
                     }
+                },
+                {
+                    "name": "30.20 Service Charges Report",
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/reports/service-charges?years[]=2026",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "reports",
+                                "service-charges"
+                            ],
+                            "query": [
+                                {
+                                    "key": "years[]",
+                                    "value": "2026"
+                                }
+                            ]
+                        },
+                        "description": "Monthly Service Charges Matrix Report. Supports optional customer_id and years[] (one or multiple years)."
+                    }
                 }
             ]
         },
@@ -6050,6 +6090,813 @@
                                     "key": "current_version",
                                     "value": "1.0.0"
                                 }
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "32. HR: Employees & Payroll Setup",
+            "item": [
+                {
+                    "name": "32.1 List Employees",
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/hr/employees",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "hr",
+                                "employees"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "32.2 Register Employee",
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/hr/employees",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "hr",
+                                "employees"
+                            ]
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"name\": \"Muhammad Usman\",\n    \"father_name\": \"Abdul Rehman\",\n    \"phone\": \"03001234567\",\n    \"cnic\": \"35201-1234567-1\",\n    \"branch_id\": 1,\n    \"department\": \"Sales\",\n    \"designation\": \"Cashier\",\n    \"joining_date\": \"2026-12-01\",\n    \"employment_type\": \"full_time\",\n    \"basic_salary\": 45000,\n    \"payment_mode\": \"cash\",\n    \"default_account_id\": 3,\n    \"bank_name\": \"Meezan Bank\",\n    \"bank_account_title\": \"Muhammad Usman\",\n    \"bank_account_number\": \"PK12MEZN0001234567\",\n    \"components\": [\n        {\n            \"pay_component_id\": 1,\n            \"calculation_type\": \"fixed\",\n            \"amount_or_rate\": 5000\n        },\n        {\n            \"pay_component_id\": 5,\n            \"calculation_type\": \"fixed\",\n            \"amount_or_rate\": 1000\n        }\n    ]\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "32.3 Get Employee Details & Setup",
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/hr/employees/1",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "hr",
+                                "employees",
+                                "1"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "32.4 Update Employee",
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/hr/employees/1",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "hr",
+                                "employees",
+                                "1"
+                            ]
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"name\": \"Muhammad Usman Updated\",\n    \"phone\": \"03001234567\",\n    \"basic_salary\": 50000,\n    \"payment_mode\": \"bank\",\n    \"default_account_id\": 4,\n    \"status\": \"active\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "32.5 Get Employee Payroll Setup",
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/hr/employees/1/setup",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "hr",
+                                "employees",
+                                "1",
+                                "setup"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "32.6 Save Employee Payroll Setup",
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/hr/employees/1/setup",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "hr",
+                                "employees",
+                                "1",
+                                "setup"
+                            ]
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"basic_salary\": 50000,\n    \"payment_mode\": \"cash\",\n    \"default_account_id\": 3,\n    \"items\": [\n        {\n            \"pay_component_id\": 1,\n            \"calculation_type\": \"fixed\",\n            \"amount_or_rate\": 10000\n        },\n        {\n            \"pay_component_id\": 2,\n            \"calculation_type\": \"percentage\",\n            \"amount_or_rate\": 10\n        },\n        {\n            \"pay_component_id\": 5,\n            \"calculation_type\": \"fixed\",\n            \"amount_or_rate\": 2000\n        }\n    ]\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "32.7 Delete Employee",
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "method": "DELETE",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/hr/employees/1",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "hr",
+                                "employees",
+                                "1"
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "33. HR: Allowances & Deductions",
+            "item": [
+                {
+                    "name": "33.1 List Allowances & Deductions",
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/hr/allowances-deductions",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "hr",
+                                "allowances-deductions"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "33.2 Create Allowance / Deduction",
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/hr/allowances-deductions",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "hr",
+                                "allowances-deductions"
+                            ]
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"name\": \"Conveyance Allowance\",\n    \"type\": \"allowance\",\n    \"calculation_type\": \"fixed\",\n    \"default_value\": 4000,\n    \"status\": \"active\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "33.3 Show Allowance / Deduction",
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/hr/allowances-deductions/1",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "hr",
+                                "allowances-deductions",
+                                "1"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "33.4 Update Allowance / Deduction",
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/hr/allowances-deductions/1",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "hr",
+                                "allowances-deductions",
+                                "1"
+                            ]
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"name\": \"House Rent Allowance\",\n    \"type\": \"allowance\",\n    \"calculation_type\": \"fixed\",\n    \"default_value\": 5000,\n    \"status\": \"active\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "33.5 Delete Allowance / Deduction",
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "method": "DELETE",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/hr/allowances-deductions/1",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "hr",
+                                "allowances-deductions",
+                                "1"
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "34. HR: Payroll Sheets, Disbursement & Slips",
+            "item": [
+                {
+                    "name": "34.1 List Payroll Sheets",
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/hr/payroll",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "hr",
+                                "payroll"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "34.2 Preview Eligible Employees",
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/hr/payroll/eligible-employees?payroll_month=2026-12",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "hr",
+                                "payroll",
+                                "eligible-employees"
+                            ],
+                            "query": [
+                                {
+                                    "key": "payroll_month",
+                                    "value": "2026-12"
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "34.3 Generate & Pay Monthly Payroll",
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/hr/payroll",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "hr",
+                                "payroll"
+                            ]
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"payroll_month\": \"2026-12\",\n    \"payment_date\": \"2026-12-31\",\n    \"branch_id\": 1,\n    \"pay_now\": true,\n    \"notes\": \"December 2026 Salaries\",\n    \"employees\": [\n        {\n            \"employee_id\": 1,\n            \"basic_salary\": 50000,\n            \"extra_allowance\": 2000,\n            \"extra_deduction\": 0,\n            \"payment_mode\": \"cash\",\n            \"account_id\": 3\n        },\n        {\n            \"employee_id\": 2,\n            \"basic_salary\": 45000,\n            \"extra_allowance\": 0,\n            \"extra_deduction\": 500,\n            \"payment_mode\": \"bank\",\n            \"account_id\": 4,\n            \"payment_ref\": \"IBFT-99881\"\n        }\n    ]\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "34.4 Show Payroll Sheet",
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/hr/payroll/1",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "hr",
+                                "payroll",
+                                "1"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "34.5 Pay All Pending Salaries on Sheet",
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/hr/payroll/1/pay-all",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "hr",
+                                "payroll",
+                                "1",
+                                "pay-all"
+                            ]
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"paid_date\": \"2026-12-31\",\n    \"batch_mode\": \"employee_default\",\n    \"payment_ref\": \"SAL-DEC-2026\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "34.6 Pay Single Salary Slip (Cash/Bank)",
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/hr/payroll-items/1/pay",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "hr",
+                                "payroll-items",
+                                "1",
+                                "pay"
+                            ]
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"payment_mode\": \"bank\",\n    \"account_id\": 4,\n    \"paid_date\": \"2026-12-31\",\n    \"payment_ref\": \"CHQ-55201\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "34.7 Reverse Salary Payment",
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/hr/payroll-items/1/reverse",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "hr",
+                                "payroll-items",
+                                "1",
+                                "reverse"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "34.8 Get Printable Salary Slip",
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/hr/payroll-items/1/slip",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "hr",
+                                "payroll-items",
+                                "1",
+                                "slip"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "34.9 Delete Payroll Sheet (Reverses Paid Cash/Bank)",
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "method": "DELETE",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/hr/payroll/1",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "hr",
+                                "payroll",
+                                "1"
                             ]
                         }
                     }

@@ -742,6 +742,11 @@
                         <i class="fa-solid fa-chevron-right small text-muted"></i>
                     </button>
                 </div>
+
+                <div class="text-center mt-3 small">
+                    Don't have an organization account?
+                    <a href="{{ route('register') }}" class="fw-bold text-primary text-decoration-none">Register Your Business</a>
+                </div>
             </div>
         </div>
 

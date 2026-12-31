@@ -26,6 +26,9 @@
             </div>
             <div class="small mt-2">
                 <span class="badge bg-light text-dark">{{ $stats['active_tenants'] }} Active</span>
+                @if(($stats['pending_tenants'] ?? 0) > 0)
+                    <span class="badge bg-danger">{{ $stats['pending_tenants'] }} Pending</span>
+                @endif
                 <span class="badge bg-warning text-dark">{{ $stats['suspended_tenants'] }} Suspended</span>
             </div>
         </div>
@@ -70,6 +73,99 @@
         </div>
     </div>
 </div>
+
+@if(isset($pendingTenants) && count($pendingTenants) > 0)
+<div class="card shadow-sm border-0 mb-4 border-start border-4 border-warning">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <h5 class="fw-bold m-0 text-dark">
+            <i class="fa-solid fa-user-clock text-warning me-2"></i> Pending Self-Registrations (Awaiting Approval)
+        </h5>
+        <span class="badge bg-warning text-dark">{{ count($pendingTenants) }} Pending</span>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle m-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Business Name</th>
+                        <th>Owner Info</th>
+                        <th>Business Email &amp; Phone</th>
+                        <th>Currency / Address</th>
+                        <th>Submitted</th>
+                        <th class="text-end">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach($pendingTenants as $pt)
+                        <tr>
+                            <td>
+                                <strong>{{ $pt->name }}</strong>
+                                @if($pt->legal_name)
+                                    <div class="small text-muted">{{ $pt->legal_name }}</div>
+                                @endif
+                            </td>
+                            <td>
+                                <div class="fw-semibold">{{ $pt->owner_name ?? '-' }}</div>
+                                <div class="small text-muted">{{ $pt->owner_email ?? '-' }}</div>
+                            </td>
+                            <td>
+                                <div>{{ $pt->email }}</div>
+                                <div class="small text-muted">{{ $pt->phone }}</div>
+                            </td>
+                            <td>
+                                <span class="badge bg-secondary">{{ $pt->currency }}</span>
+                                <div class="small text-muted">{{ \Illuminate\Support\Str::limit($pt->address, 40) }}</div>
+                            </td>
+                            <td>{{ \Carbon\Carbon::parse($pt->created_at)->format('d M Y, h:i A') }}</td>
+                            <td class="text-end">
+                                <button type="button" class="btn btn-sm btn-success fw-semibold" data-bs-toggle="modal" data-bs-target="#approveModal{{ $pt->id }}">
+                                    <i class="fa-solid fa-check me-1"></i> Approve &amp; Set Expiry
+                                </button>
+                                <form action="{{ route('super-admin.tenants.status', $pt->id) }}" method="POST" class="d-inline">
+                                    @csrf
+                                    <input type="hidden" name="status" value="suspended">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Reject / suspend this registration request?')">
+                                        <i class="fa-solid fa-ban"></i>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+
+                        <div class="modal fade" id="approveModal{{ $pt->id }}" tabindex="-1">
+                            <div class="modal-dialog">
+                                <form action="{{ route('super-admin.tenants.approve', $pt->id) }}" method="POST">
+                                    @csrf
+                                    <div class="modal-content">
+                                        <div class="modal-header">
+                                            <h5 class="modal-title fw-bold">Approve Organization — {{ $pt->name }}</h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <div class="modal-body text-start">
+                                            <p class="small text-muted mb-3">
+                                                Owner: <strong>{{ $pt->owner_name }}</strong> ({{ $pt->owner_email }})<br>
+                                                Approving will activate this organization and allow the owner to sign in immediately.
+                                            </p>
+                                            <div class="mb-3">
+                                                <label class="form-label fw-bold">Subscription Expiry Date <span class="text-danger">*</span></label>
+                                                <input type="date" name="subscription_expires_at" class="form-control" value="{{ date('Y-m-d', strtotime('+1 year')) }}" min="{{ date('Y-m-d') }}" required>
+                                                <div class="form-text">Users will receive a daily renewal reminder starting 7 days before this date.</div>
+                                            </div>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                            <button type="submit" class="btn btn-success fw-bold">Approve &amp; Activate</button>
+                                        </div>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+@endif
 
 <div class="row g-4">
     <!-- Recent Tenants -->

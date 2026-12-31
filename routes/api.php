@@ -32,6 +32,9 @@ use App\Http\Controllers\Api\V1\StockAdjustmentController;
 use App\Http\Controllers\Api\V1\StockLedgerController;
 use App\Http\Controllers\Api\V1\ReportController;
 use App\Http\Controllers\Api\V1\AppVersionController;
+use App\Http\Controllers\Api\V1\HrEmployeeController;
+use App\Http\Controllers\Api\V1\HrComponentController;
+use App\Http\Controllers\Api\V1\HrPayrollController;
 
 /*
 |--------------------------------------------------------------------------
@@ -162,6 +165,22 @@ Route::prefix('v1')->group(function () {
             Route::get('/bank-receipts', [ReportController::class, 'bankReceipts']);
             Route::get('/bank-payments', [ReportController::class, 'bankPayments']);
             Route::get('/service-charges', [ReportController::class, 'serviceCharges']);
+        });
+
+        // HR & Payroll Module (Employees, Allowances/Deductions, Payroll Setup, Sheet, Disbursement, Slip)
+        Route::prefix('hr')->group(function () {
+            Route::apiResource('employees', HrEmployeeController::class, ['as' => 'api.v1.hr']);
+            Route::match(['get', 'post', 'put'], '/employees/{id}/setup', [HrEmployeeController::class, 'setup'])->name('api.v1.hr.employees.setup');
+
+            Route::apiResource('allowances-deductions', HrComponentController::class, ['as' => 'api.v1.hr']);
+
+            Route::get('/payroll/eligible-employees', [HrPayrollController::class, 'eligibleEmployees'])->name('api.v1.hr.payroll.eligible');
+            Route::post('/payroll/{id}/pay-all', [HrPayrollController::class, 'payAll'])->name('api.v1.hr.payroll.pay-all');
+            Route::apiResource('payroll', HrPayrollController::class, ['as' => 'api.v1.hr'])->except(['update']);
+
+            Route::post('/payroll-items/{itemId}/pay', [HrPayrollController::class, 'payItem'])->name('api.v1.hr.payroll-items.pay');
+            Route::post('/payroll-items/{itemId}/reverse', [HrPayrollController::class, 'reverseItem'])->name('api.v1.hr.payroll-items.reverse');
+            Route::get('/payroll-items/{itemId}/slip', [HrPayrollController::class, 'slip'])->name('api.v1.hr.payroll-items.slip');
         });
     });
 

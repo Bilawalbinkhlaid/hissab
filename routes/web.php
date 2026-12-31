@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\SuperAdmin\DashboardController as SuperAdminDashboardController;
 use App\Http\Controllers\SuperAdmin\TenantController as SuperAdminTenantController;
@@ -35,16 +36,16 @@ use App\Http\Controllers\Tenant\RoleController as TenantRoleController;
 use App\Http\Controllers\Tenant\IncomeHeadController as TenantIncomeHeadController;
 use App\Http\Controllers\Tenant\IncomeController as TenantIncomeController;
 use App\Http\Controllers\Tenant\WhatsAppController as TenantWhatsAppController;
+use App\Http\Controllers\Tenant\HrEmployeeController as TenantHrEmployeeController;
+use App\Http\Controllers\Tenant\HrComponentController as TenantHrComponentController;
+use App\Http\Controllers\Tenant\HrPayrollController as TenantHrPayrollController;
 
-// Root Redirection
-Route::get('/', function () {
-    if (auth()->check()) {
-        return auth()->user()->is_super_admin
-            ? redirect()->route('super-admin.dashboard')
-            : redirect()->route('tenant.dashboard');
-    }
-    return redirect()->route('login');
-});
+// Public Hissab Website Home
+Route::view('/', 'website.home')->name('website.home');
+
+// Public Self-Registration
+Route::get('/register', [RegisterController::class, 'showRegistrationForm'])->name('register');
+Route::post('/register', [RegisterController::class, 'register'])->name('register.submit');
 
 // Authentication Routes
 Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
@@ -73,11 +74,38 @@ Route::middleware(['auth', 'super.admin'])->prefix('super-admin')->name('super-a
     Route::get('/tenants/{id}/edit', [SuperAdminTenantController::class, 'edit'])->name('tenants.edit');
     Route::post('/tenants/{id}/update', [SuperAdminTenantController::class, 'update'])->name('tenants.update');
     Route::post('/tenants/{id}/status', [SuperAdminTenantController::class, 'updateStatus'])->name('tenants.status');
+    Route::post('/tenants/{id}/approve', [SuperAdminTenantController::class, 'approve'])->name('tenants.approve');
 });
 
 // Tenant Application Area
 Route::middleware(['auth', 'tenant.scope'])->prefix('app')->name('tenant.')->group(function () {
     Route::get('/dashboard', [TenantDashboardController::class, 'index'])->name('dashboard');
+    Route::post('/ack-expiry-notice', function () {
+        $user = auth()->user();
+        if ($user) {
+            \Illuminate\Support\Facades\DB::table('users')
+                ->where('id', $user->id)
+                ->update(['last_expiry_notice_date' => date('Y-m-d')]);
+        }
+        return response()->json(['ok' => true]);
+    })->name('ack-expiry-notice');
+    Route::get('/check-expiry-notice', function () {
+        $user = auth()->user();
+        if (!$user || $user->is_super_admin || !$user->tenant_id) {
+            return response()->json(['show' => false]);
+        }
+        $tenant = \Illuminate\Support\Facades\DB::table('tenants')->where('id', $user->tenant_id)->first();
+        if (!$tenant || empty($tenant->subscription_expires_at)) {
+            return response()->json(['show' => false]);
+        }
+        $expiryDate = \Illuminate\Support\Carbon::parse($tenant->subscription_expires_at)->startOfDay();
+        $daysRemaining = \Illuminate\Support\Carbon::today()->diffInDays($expiryDate, false);
+        if ($daysRemaining >= 0 && $daysRemaining <= 7 && ($user->last_expiry_notice_date !== date('Y-m-d'))) {
+            $msg = "Your organization account will expire on " . $expiryDate->format('d M Y') . " ({$daysRemaining} day(s) remaining). Kindly contact administrator to renew.";
+            return response()->json(['show' => true, 'message' => $msg]);
+        }
+        return response()->json(['show' => false]);
+    })->name('check-expiry-notice');
     Route::get('/global-search', [TenantDashboardController::class, 'search'])->name('global-search');
     
     // Master Catalog (Categories, Brands, Units)
@@ -268,6 +296,36 @@ Route::middleware(['auth', 'tenant.scope'])->prefix('app')->name('tenant.')->gro
 
     // Audit Logs
     Route::get('/audit-logs', [TenantAuditLogController::class, 'index'])->name('audit-logs.index')->middleware('permission:settings.manage');
+
+    // HR & Payroll Module
+    Route::prefix('hr')->name('hr.')->group(function () {
+        // Employees & Employee Payroll Setup
+        Route::get('/employees', [TenantHrEmployeeController::class, 'index'])->name('employees.index')->middleware('permission:hr.employees_view');
+        Route::get('/employees/create', [TenantHrEmployeeController::class, 'create'])->name('employees.create')->middleware('permission:hr.employees_manage');
+        Route::post('/employees', [TenantHrEmployeeController::class, 'store'])->name('employees.store')->middleware('permission:hr.employees_manage');
+        Route::post('/employees/{id}', [TenantHrEmployeeController::class, 'update'])->name('employees.update')->middleware('permission:hr.employees_manage');
+        Route::post('/employees/{id}/delete', [TenantHrEmployeeController::class, 'destroy'])->name('employees.destroy')->middleware('permission:hr.employees_manage');
+        Route::get('/employees/{id}/setup', [TenantHrEmployeeController::class, 'setup'])->name('employees.setup')->middleware('permission:hr.employees_manage');
+        Route::post('/employees/{id}/setup', [TenantHrEmployeeController::class, 'saveSetup'])->name('employees.setup.save')->middleware('permission:hr.employees_manage');
+
+        // Allowances & Deductions
+        Route::get('/allowances-deductions', [TenantHrComponentController::class, 'index'])->name('components.index')->middleware('permission:hr.components_manage');
+        Route::post('/allowances-deductions', [TenantHrComponentController::class, 'store'])->name('components.store')->middleware('permission:hr.components_manage');
+        Route::post('/allowances-deductions/{id}', [TenantHrComponentController::class, 'update'])->name('components.update')->middleware('permission:hr.components_manage');
+        Route::post('/allowances-deductions/{id}/delete', [TenantHrComponentController::class, 'destroy'])->name('components.destroy')->middleware('permission:hr.components_manage');
+
+        // Payroll Generation, Sheet, Disbursement & Slip
+        Route::get('/payroll', [TenantHrPayrollController::class, 'index'])->name('payroll.index')->middleware('permission:hr.payroll_view');
+        Route::get('/payroll/generate', [TenantHrPayrollController::class, 'create'])->name('payroll.create')->middleware('permission:hr.payroll_generate');
+        Route::post('/payroll', [TenantHrPayrollController::class, 'store'])->name('payroll.store')->middleware('permission:hr.payroll_generate');
+        Route::get('/payroll/{id}', [TenantHrPayrollController::class, 'show'])->name('payroll.show')->middleware('permission:hr.payroll_view');
+        Route::post('/payroll/{id}/pay-all', [TenantHrPayrollController::class, 'payAll'])->name('payroll.pay-all')->middleware('permission:hr.payroll_pay');
+        Route::post('/payroll/{id}/delete', [TenantHrPayrollController::class, 'destroy'])->name('payroll.destroy')->middleware('permission:hr.payroll_delete');
+
+        Route::post('/payroll-items/{itemId}/pay', [TenantHrPayrollController::class, 'payItem'])->name('payroll.item.pay')->middleware('permission:hr.payroll_pay');
+        Route::post('/payroll-items/{itemId}/reverse', [TenantHrPayrollController::class, 'reverseItem'])->name('payroll.item.reverse')->middleware('permission:hr.payroll_pay');
+        Route::get('/payroll-items/{itemId}/slip', [TenantHrPayrollController::class, 'slip'])->name('payroll.slip')->middleware('permission:hr.payroll_view');
+    });
 
     // Privacy Policy
     Route::view('/privacy-policy', 'tenant.privacy_policy')->name('privacy-policy');

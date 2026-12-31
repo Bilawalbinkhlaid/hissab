@@ -76,13 +76,22 @@ class AuthenticateApiToken
             ], 403);
         }
 
-        // If tenant user, verify organization status
+        // If tenant user, verify organization status and expiry
         if (!$user->is_super_admin && $user->tenant_id) {
             $tenant = DB::table('tenants')->where('id', $user->tenant_id)->first();
             if (!$tenant || $tenant->status !== 'active') {
+                $msg = ($tenant && $tenant->status === 'pending')
+                    ? 'Your organization account is pending Super Admin approval.'
+                    : 'Your organization account is currently inactive or suspended.';
                 return response()->json([
                     'success' => false,
-                    'message' => 'Your organization account is currently inactive or suspended.',
+                    'message' => $msg,
+                ], 403);
+            }
+            if (!empty($tenant->subscription_expires_at) && Carbon::parse($tenant->subscription_expires_at)->endOfDay()->isPast()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Your organization subscription expired on ' . Carbon::parse($tenant->subscription_expires_at)->format('d M Y') . '. Please contact administrator.',
                 ], 403);
             }
         }
